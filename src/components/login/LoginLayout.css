@@ -1,0 +1,49 @@
+.login-layout {
+  display: flex;
+  flex-direction: row;
+  min-height: 100vh;
+  width: 100vw;
+  background: #fff;
+  justify-content: center;
+  align-items: center;
+  gap: 36px;
+}
+.login-layout-left {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+}
+.login-elga-img {
+  max-width: 420px;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  display: block;
+  margin-left: 0;
+}
+.login-layout-right {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0;
+}
+@media (max-width: 900px) {
+  .login-layout {
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 100vh;
+    padding-top: 24px;
+    gap: 12px;
+  }
+  .login-layout-left, .login-layout-right {
+    width: 100%;
+    justify-content: center;
+    padding: 0;
+    margin: 0;
+  }
+  .login-elga-img {
+    max-width: 80vw;
+  }
+}
