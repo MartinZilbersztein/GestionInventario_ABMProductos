@@ -1,13 +1,17 @@
 import React from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Login from './pages/login/Login'
-import { Index } from './pages/index/Index'
+import Index from './pages/index/Index'
+import ProtectedRoute from './protectedRoute/ProtectedRoute'
+
 
 const App = () => {
+  const usuario = JSON.parse(localStorage.getItem("usuario"));
   return (
       <Routes>
-        <Route index element={<Index replace />} />
-        <Route path="/login" element={<Login />} />
+        <Route path="*" element={<Navigate to="/" />} />
+        <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+        <Route path="/login" element={usuario ? <Navigate to="/" /> : <Login />} />
       </Routes>
   )
 }

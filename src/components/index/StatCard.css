@@ -1,0 +1,40 @@
+.stat-card {
+  display:flex;
+  border-radius: 8px;
+  color: #fff;
+  width: 100%;
+  max-width: none;
+  height: 84px;
+  overflow: hidden;
+  box-shadow: 0 8px 18px rgba(10,10,10,0.06);
+}
+.stat-left{
+  width: 38%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background: rgba(255,255,255,0.08);
+}
+.stat-icon{
+  font-size: 30px;
+}
+.stat-right{
+  width:62%;
+  padding: 10px 18px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+.stat-title{
+  font-size: 14px;
+  opacity: 0.95;
+}
+.stat-value{
+  font-size: 28px;
+  font-weight:700;
+  margin-top:6px;
+}
+@media (max-width: 900px){
+  .stat-card{min-width: 200px;height:72px}
+  .stat-value{font-size:22px}
+}
