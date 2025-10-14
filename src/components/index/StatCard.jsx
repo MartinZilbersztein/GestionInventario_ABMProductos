@@ -5,7 +5,7 @@ const StatCard = ({ icon, title, value, color = '#3b82f6' }) => {
   return (
     <div className="stat-card" style={{background: color}}>
       <div className="stat-left">
-        <div className="stat-icon">{icon}</div>
+        <div className="stat-icon"><img src={icon}/></div>
       </div>
       <div className="stat-right">
         <div className="stat-title">{title}</div>

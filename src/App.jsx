@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import Login from './pages/login/Login'
 import Index from './pages/index/Index'
 import ProtectedRoute from './protectedRoute/ProtectedRoute'
+import Clientes from './pages/clientes/Clientes'
 
 
 const App = () => {
@@ -10,8 +11,13 @@ const App = () => {
   return (
       <Routes>
         <Route path="*" element={<Navigate to="/" />} />
-        <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
         <Route path="/login" element={usuario ? <Navigate to="/" /> : <Login />} />
+        <Route path="/" element={<ProtectedRoute><Index /></ProtectedRoute>} />
+        <Route path="/presupuestos" element={<ProtectedRoute></ProtectedRoute>}/>
+        <Route path="/productos" element={<ProtectedRoute></ProtectedRoute>}/>
+        <Route path="/clientes" element={<ProtectedRoute><Clientes/></ProtectedRoute>}/>
+        <Route path="/usuarios" element={<ProtectedRoute></ProtectedRoute>}/>
+        <Route path="/plantilla" element={<ProtectedRoute></ProtectedRoute>}/>
       </Routes>
   )
 }

@@ -4,37 +4,48 @@
   color: #fff;
   width: 100%;
   max-width: none;
-  height: 84px;
+  height: 90px;
   overflow: hidden;
   box-shadow: 0 8px 18px rgba(10,10,10,0.06);
 }
 .stat-left{
-  width: 38%;
+  width: 28%;
   display:flex;
   align-items:center;
   justify-content:center;
-  background: rgba(255,255,255,0.08);
 }
 .stat-icon{
-  font-size: 30px;
-}
-.stat-right{
-  width:62%;
-  padding: 10px 18px;
   display:flex;
-  flex-direction:column;
-  justify-content:center;
+  justify-content: center;
+}
+.stat-icon img{
+  width: 80%;
+  object-fit: contain;
+}
+.stat-right {
+  width: 72%;
+  padding: 6px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center; /* 👈 centrado vertical */
+  gap: 6px;
+  background: rgba(255,255,255,0.08);
 }
 .stat-title{
-  font-size: 14px;
+  font-size: 15px;
   opacity: 0.95;
+  margin: 0; /* remove extra margins */
+  line-height: 1; /* compact line height */
 }
 .stat-value{
-  font-size: 28px;
+  font-size: 34px;
   font-weight:700;
-  margin-top:6px;
+  margin: 0; /* keep title and value close */
+  line-height: 1; /* ensure compact rendering */
+  margin-top: 4px; /* nudge the number down slightly */
 }
 @media (max-width: 900px){
-  .stat-card{min-width: 200px;height:72px}
-  .stat-value{font-size:22px}
+  .stat-card{min-width: 220px;height:78px}
+  .stat-value{font-size:26px}
+  .stat-icon{font-size:30px}
 }

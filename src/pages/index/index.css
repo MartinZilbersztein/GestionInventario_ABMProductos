@@ -6,9 +6,9 @@
 }
 
 .dashboard-panel{
-  margin: 0;
-  max-width: none;
-  width: 100%;
+  margin: 20px auto 0 auto;
+  max-width: 1200px;
+  min-width: 840px;
+  width: calc(100% - 120px);
   box-sizing: border-box;
-  /* El padding se maneja inline en Index.jsx para mayor control */
 }

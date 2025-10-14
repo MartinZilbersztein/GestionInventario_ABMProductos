@@ -1,5 +1,5 @@
 import React from 'react';
-import '../../components/index/Header.css';
+import '../../components/common/Header.css';
 import avatar from '../../images/logochiquito.png';
 
 const Header = ({ title }) => (

@@ -1,15 +1,17 @@
 import React from 'react';
 import './DashboardGrid.css';
 import StatCard from './StatCard';
+import { Images } from '../../assets/images.jsx';
 
 const DemoCards = () => {
+  const { imagenDinero, imagenCarrito, imagenCliente, imagenUsuario, imagenPlantilla, imagenAjustes } = Images;
   const cards = [
-    {icon: '💲', title: 'Presupuestos', value: 241, color: '#3b82f6'},
-    {icon: '🛒', title: 'Productos', value: 18, color: '#b8860b'},
-    {icon: '😊', title: 'Clientes', value: 45, color: '#10b981'},
-    {icon: '👤', title: 'Usuarios', value: 4, color: '#ef476f'},
-    {icon: '✏️', title: 'Plantilla', value: 1, color: '#8b5cf6'},
-    {icon: '⚙️', title: 'Ajustes', value: 18, color: '#6b7280'},
+    {icon: imagenDinero, title: 'Presupuestos', value: 241, color: '#3b82f6'},
+    {icon: imagenCarrito, title: 'Productos', value: 18, color: '#b8860b'},
+    {icon: imagenCliente, title: 'Clientes', value: 45, color: '#10b981'},
+    {icon: imagenUsuario, title: 'Usuarios', value: 4, color: '#ef476f'},
+    {icon: imagenPlantilla, title: 'Plantilla', value: 1, color: '#8b5cf6'},
+    {icon: imagenAjustes, title: 'Ajustes', value: 18, color: '#6b7280'},
   ];
 
   return (
