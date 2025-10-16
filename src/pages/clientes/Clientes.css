@@ -1,3 +1,21 @@
+/* --- Layout general --- */
+.clientes-page {
+  display: flex;
+  min-height: 100vh;
+  width: 100vw;
+  background: #f3f4f6;
+}
+
+.app-main {
+  flex: 1;
+}
+
+.clientes-section {
+  margin-top: 24px;
+  padding: 0;
+  width: 100%;
+}
+
 .clientes-container {
   background: #f5f6fa;
   padding: 20px 40px;
@@ -11,17 +29,12 @@
   margin-bottom: 18px;
 }
 
-.clientes-header h2 {
-  font-size: 22px;
-  font-weight: 600;
-  color: #1e293b;
-}
-
 .clientes-actions {
   display: flex;
   gap: 12px;
 }
 
+/* --- Botones --- */
 .btn {
   border: none;
   border-radius: 6px;
@@ -40,24 +53,11 @@
   color: #374151;
 }
 
-.btn-delete {
-  background: #f87171;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  padding: 6px 12px;
-  cursor: pointer;
-}
-
-.btn-delete:hover {
-  background: #ef4444;
-}
-
-/* Table styling */
+/* --- Tabla --- */
 .clientes-table {
   background: white;
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   overflow-x: auto;
 }
 
@@ -67,8 +67,11 @@ table {
   min-width: 700px;
 }
 
-th, td {
+th,
+td {
   padding: 14px 18px;
+  font-size: 14px;
+  color: #4b5563;
   text-align: left;
 }
 
@@ -83,11 +86,39 @@ tr:nth-child(even) td {
   background: #f9fafb;
 }
 
-td {
-  color: #4b5563;
-  font-size: 14px;
+/* --- Columna Eliminar --- */
+th.eliminar-col {
+  width: 60px; /* ancho ajustado al contenido */
+  text-align: left; /* texto alineado a la izquierda */
+  padding-left: 8px; /* separación del borde */
 }
 
+td.eliminar {
+  width: 60px; /* igual que el th */
+  display: flex;
+  justify-content: center; /* ícono centrado dentro de la celda */
+  align-items: center;
+}
+
+td.eliminar svg {
+  cursor: pointer;
+  color: #b91c1c;
+  transition: transform 0.15s ease, color 0.15s ease;
+}
+
+td.eliminar svg:hover {
+  color: #ef4444;
+  transform: scale(1.15);
+}
+
+/* --- Línea debajo del header --- */
+.color-line {
+  width: 100%;
+  height: 3px;
+  background-color: #27ac24;
+}
+
+/* --- Paginación --- */
 .clientes-pagination {
   margin-top: 16px;
   display: flex;
@@ -98,19 +129,22 @@ td {
   font-size: 14px;
 }
 
-/* Responsividad */
+/* --- Responsividad --- */
 @media (max-width: 768px) {
   .clientes-container {
     padding: 16px;
   }
+
   .clientes-header {
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
   }
+
   table {
     font-size: 13px;
   }
+
   .btn {
     padding: 6px 10px;
   }

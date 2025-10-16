@@ -19,7 +19,7 @@ const LoginForm = () => {
     const nombreEncoded = encodeURIComponent(nombre.trim());
     const contrasenaEncoded = encodeURIComponent(contrasena.trim());
 
-    const url = `https://dmnktrphekovvebeblwb.supabase.co/rest/v1/Usuarios?select=*&nombre=eq.${nombreEncoded}&contrasena=eq.${contrasenaEncoded}`;
+    const url = `https://dmnktrphekovvebeblwb.supabase.co/rest/v1/usuarios?select=*&nombre=eq.${nombreEncoded}&contrasena=eq.${contrasenaEncoded}`;
 
     try {
       const response = await fetch(url, {
