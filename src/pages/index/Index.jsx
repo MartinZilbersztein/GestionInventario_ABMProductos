@@ -5,8 +5,7 @@ import '../../components/common/Sidebar.css';
 import '../../components/common/Header.css';
 import '../../components/index/DashboardGrid.css';
 import '../../components/index/StatCard.css';
-import './index.css';
-
+import '../index/index.css';
 const Index = () => {
   return (
   <div style={{display:'flex', minHeight: '100vh', height: '100vh', width: '100vw', background:'#f3f4f6'}}>
