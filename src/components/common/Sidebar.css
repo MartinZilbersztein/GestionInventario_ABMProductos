@@ -60,7 +60,9 @@
 .sidebar-item.active {
   color: #2563eb;
 }
-.sidebar-item:hover{background: rgba(37,99,235,0.04);border-radius:6px}
+.sidebar-item:hover{
+  background: rgba(37,99,235,0.04);
+}
 .sidebar-bottom {
   width: 100%;
   display:flex;
