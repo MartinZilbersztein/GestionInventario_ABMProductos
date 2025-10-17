@@ -4,6 +4,7 @@ import Login from './pages/login/Login'
 import Index from './pages/index/Index'
 import ProtectedRoute from './protectedRoute/ProtectedRoute'
 import Clientes from './pages/clientes/Clientes'
+import Users from './pages/users/Users'
 
 
 const App = () => {
@@ -16,7 +17,7 @@ const App = () => {
         <Route path="/presupuestos" element={<ProtectedRoute></ProtectedRoute>}/>
         <Route path="/productos" element={<ProtectedRoute></ProtectedRoute>}/>
         <Route path="/clientes" element={<ProtectedRoute><Clientes/></ProtectedRoute>}/>
-        <Route path="/usuarios" element={<ProtectedRoute></ProtectedRoute>}/>
+        <Route path="/usuarios" element={<ProtectedRoute><Users/></ProtectedRoute>}/>
         <Route path="/plantilla" element={<ProtectedRoute></ProtectedRoute>}/>
       </Routes>
   )
