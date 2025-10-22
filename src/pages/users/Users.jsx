@@ -1,4 +1,3 @@
-
 import React, { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
@@ -37,7 +36,6 @@ const Clientes = () => {
                     <th>Localidad</th>
                     <th>Contacto</th>
                     <th>Persona de contacto</th>
-                    <th className="eliminar-col">Eliminar</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -47,9 +45,6 @@ const Clientes = () => {
                       <td>{c.localidad}</td>
                       <td>{c.contacto}</td>
                       <td>{c.persona_contacto}</td>
-                      <td className="eliminar">
-                        <FaTrashAlt size={18} />
-                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -69,4 +64,3 @@ const Clientes = () => {
 };
 
 export default Clientes;
-

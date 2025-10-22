@@ -22,6 +22,7 @@
   flex: 1;
 }
 
+/* --- Header y acciones --- */
 .clientes-header {
   display: flex;
   justify-content: flex-end;
@@ -48,9 +49,17 @@
   color: white;
 }
 
+.btn-primary:hover {
+  background: #1e40af;
+}
+
 .btn-secondary {
   background: #e5e7eb;
   color: #374151;
+}
+
+.btn-secondary:hover {
+  background: #d1d5db;
 }
 
 /* --- Tabla --- */
@@ -61,43 +70,78 @@
   overflow-x: auto;
 }
 
-table {
+.clientes-table table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 700px;
+  min-width: 900px;
+  table-layout: fixed;
 }
 
-th,
-td {
-  padding: 14px 18px;
+.clientes-table th,
+.clientes-table td {
+  padding: 14px 16px;
   font-size: 14px;
   color: #4b5563;
   text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-th {
+.clientes-table th {
   background: #f9fafb;
   font-weight: 600;
   font-size: 15px;
   color: #374151;
+  border-bottom: 2px solid #e5e7eb;
 }
 
-tr:nth-child(even) td {
+.clientes-table tbody tr:nth-child(even) {
   background: #f9fafb;
+}
+
+.clientes-table tbody tr:hover td {
+  background: #eef6ff;
+  transition: background-color 0.15s ease;
+}
+
+/* --- Anchos fijos por columna --- */
+.clientes-table th:nth-child(1),
+.clientes-table td:nth-child(1) {
+  width: 26%; /* Empresa */
+}
+
+.clientes-table th:nth-child(2),
+.clientes-table td:nth-child(2) {
+  width: 20%; /* Localidad */
+}
+
+.clientes-table th:nth-child(3),
+.clientes-table td:nth-child(3) {
+  width: 18%; /* Contacto */
+}
+
+.clientes-table th:nth-child(4),
+.clientes-table td:nth-child(4) {
+  width: 28%; /* Persona de contacto */
+}
+
+.clientes-table th:nth-child(5),
+.clientes-table td:nth-child(5) {
+  width: 60px; /* Eliminar */
+  text-align: center;
+  padding: 0;
 }
 
 /* --- Columna Eliminar --- */
 th.eliminar-col {
-  width: 60px; /* ancho ajustado al contenido */
-  text-align: left; /* texto alineado a la izquierda */
-  padding-left: 8px; /* separación del borde */
+  text-align: center;
+  padding-right: 8px;
 }
 
 td.eliminar {
-  width: 60px; /* igual que el th */
-  display: flex;
-  justify-content: center; /* ícono centrado dentro de la celda */
-  align-items: center;
+  text-align: center;
+  padding: 6px 0;
 }
 
 td.eliminar svg {
@@ -115,7 +159,7 @@ td.eliminar svg:hover {
 .color-line {
   width: 100%;
   height: 3px;
-  background-color: #27ac24;
+  background-color: green; /* línea de color según ruta */
 }
 
 /* --- Paginación --- */
@@ -127,6 +171,32 @@ td.eliminar svg:hover {
   gap: 12px;
   color: #6b7280;
   font-size: 14px;
+}
+
+.clientes-pagination button {
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-weight: 500;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+/* Botón habilitado */
+.clientes-pagination button.enabled {
+  background: #2563eb;
+  color: white;
+}
+
+.clientes-pagination button.enabled:hover {
+  background: #1e40af;
+}
+
+/* Botón deshabilitado */
+.clientes-pagination button.disabled {
+  background: #e5e7eb;
+  color: #9ca3af;
+  cursor: not-allowed;
 }
 
 /* --- Responsividad --- */
@@ -141,7 +211,7 @@ td.eliminar svg:hover {
     gap: 12px;
   }
 
-  table {
+  .clientes-table table {
     font-size: 13px;
   }
 
