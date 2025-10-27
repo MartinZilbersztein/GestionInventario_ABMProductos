@@ -1,9 +1,7 @@
 import React from "react";
 import "./LoginForm.css";
 import logochiquito from "../../images/logochiquito.png";
-import { supabase } from "../../database/supabase.js";
 import { useState } from "react";
-import { Navigate } from "react-router";
 import { useNavigate } from "react-router-dom";
 
 const LoginForm = () => {
