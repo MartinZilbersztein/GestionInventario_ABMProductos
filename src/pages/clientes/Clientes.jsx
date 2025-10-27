@@ -3,7 +3,7 @@ import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { supabase } from "../../database/supabase.js";
-import { FaTrashAlt } from "react-icons/fa";
+import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 
 const Clientes = () => {
@@ -12,6 +12,9 @@ const Clientes = () => {
   const [page, setPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
   const [formAbierto, setFormAbierto] = useState(false);
+  const [clienteEditando, setClienteEditando] = useState(null);
+  const [modoEdicion, setModoEdicion] = useState(false);
+  const [errorFormAbierto, setErrorFormAbierto] = useState(false);
 
   const pageSize = 10; // cantidad de clientes por página
 
@@ -24,7 +27,8 @@ const Clientes = () => {
     const { data, error, count } = await supabase
       .from("clientes")
       .select("*", { count: "exact" })
-      .range(from, to);
+      .range(from, to)
+      .order("id", { ascending: true });
 
     if (error) {
       console.error("Error al obtener clientes:", error);
@@ -54,6 +58,26 @@ const Clientes = () => {
       listarClientes(page); // Refrescar la lista después de agregar
     }
   };
+  const editarCliente = async (c) => {
+    console.log(c);
+    setClienteEditando(c);
+    setModoEdicion(true);
+    setFormAbierto(true);
+  };
+  const actualizarCliente = async (cliente) => {
+    console.log(cliente);
+    const { error } = await supabase.from("clientes").update(cliente).eq("id", clienteEditando.id);
+
+    if (error) {
+      console.error("Error al actualizar cliente:", error);
+    } else {
+      listarClientes(page);
+    }
+
+    setFormAbierto(false);
+    setClienteEditando(null);
+    setModoEdicion(false);
+  };
   useEffect(() => {
     listarClientes(page);
   }, [page]);
@@ -62,17 +86,46 @@ const Clientes = () => {
 
   return (
     <div className="clientes-page">
+      {console.log(clienteEditando)}
       <Form
         isOpen={formAbierto}
-        title="Nuevo cliente"
+        title={modoEdicion ? "Editar cliente" : "Nuevo cliente"}
         fields={[
-          { name: "nombre", label: "Nombre", required: true },
-          { name: "contacto", label: "Contacto", type: "number", required: true },
-          { name: "localidad", label: "Localidad" },
-          { name: "persona_contacto", label: "Persona de contacto" },
+          {
+            name: "nombre",
+            label: "Nombre",
+            required: true,
+            defaultValue: clienteEditando?.nombre || "",
+          },
+          {
+            name: "contacto",
+            label: "Contacto",
+            type: "number",
+            required: true,
+            defaultValue: clienteEditando?.contacto || "",
+          },
+          {
+            name: "localidad",
+            label: "Localidad",
+            required: true,
+            defaultValue: clienteEditando?.localidad || "",
+          },
+          {
+            name: "persona_contacto",
+            label: "Persona de contacto",
+            required: true,
+            defaultValue: clienteEditando?.persona_contacto || "",
+          },
         ]}
-        onSubmit={agregarCliente}
-        onClose={() => setFormAbierto(false)}
+        onSubmit={modoEdicion ? actualizarCliente : agregarCliente}
+        onClose={() => {
+          setFormAbierto(false);
+          setClienteEditando(null);
+          setModoEdicion(false);
+          setErrorFormAbierto(false);
+        }}
+        errorFormAbierto={errorFormAbierto}
+        setErrorFormAbierto={setErrorFormAbierto}
       />
 
       <Sidebar />
@@ -101,6 +154,7 @@ const Clientes = () => {
                       <th>Localidad</th>
                       <th>Contacto</th>
                       <th>Persona de contacto</th>
+                      <th>Editar</th>
                       <th className="eliminar-col">Eliminar</th>
                     </tr>
                   </thead>
@@ -111,6 +165,9 @@ const Clientes = () => {
                         <td>{c.localidad}</td>
                         <td>{c.contacto}</td>
                         <td>{c.persona_contacto}</td>
+                        <td className="eliminar">
+                          <FaEdit size={19} color="black" onClick={() => editarCliente(c)} />
+                        </td>
                         <td className="eliminar">
                           <FaTrashAlt
                             size={19}
@@ -152,5 +209,4 @@ const Clientes = () => {
     </div>
   );
 };
-
 export default Clientes;

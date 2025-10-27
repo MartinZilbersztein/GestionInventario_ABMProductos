@@ -108,7 +108,7 @@
 /* --- Anchos fijos por columna --- */
 .clientes-table th:nth-child(1),
 .clientes-table td:nth-child(1) {
-  width: 26%; /* Empresa */
+  width: 25%; /* Empresa */
 }
 
 .clientes-table th:nth-child(2),
@@ -123,27 +123,31 @@
 
 .clientes-table th:nth-child(4),
 .clientes-table td:nth-child(4) {
-  width: 28%; /* Persona de contacto */
+  width: 27%; /* Persona de contacto */
 }
 
+/* --- Columnas Editar y Eliminar más cercanas entre sí --- */
 .clientes-table th:nth-child(5),
 .clientes-table td:nth-child(5) {
-  width: 60px; /* Eliminar */
+  width: 50px; /* Editar */
   text-align: center;
-  padding: 0;
+  padding: 0 4px;
 }
 
-/* --- Columna Eliminar --- */
+.clientes-table th:nth-child(6),
+.clientes-table td:nth-child(6) {
+  width: 55px; /* Eliminar */
+  text-align: center;
+  padding: 0 4px;
+}
+
+/* --- Ajuste visual del encabezado de Eliminar --- */
 th.eliminar-col {
   text-align: center;
-  padding-right: 8px;
+  padding-right: 4px;
 }
 
-td.eliminar {
-  text-align: center;
-  padding: 6px 0;
-}
-
+/* --- Íconos --- */
 td.eliminar svg {
   cursor: pointer;
   color: #b91c1c;
@@ -179,7 +183,7 @@ td.eliminar svg:hover {
   padding: 6px 12px;
   cursor: pointer;
   font-weight: 500;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: 0.15s ease, color 0.15s ease;
 }
 
 /* Botón habilitado */
