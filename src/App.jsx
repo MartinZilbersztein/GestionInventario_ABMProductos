@@ -6,6 +6,7 @@ import ProtectedRoute from "./protectedRoute/ProtectedRoute";
 import Clientes from "./pages/clientes/Clientes";
 import Users from "./pages/users/Users";
 import Productos from "./pages/productos/Productos";
+import { DBProvider } from "./contexts/DBContext";
 
 const App = () => {
   const usuario = JSON.parse(localStorage.getItem("usuario"));
@@ -26,7 +27,9 @@ const App = () => {
         path="/productos"
         element={
           <ProtectedRoute>
-            <Productos />
+            <DBProvider>
+              <Productos />
+            </DBProvider>
           </ProtectedRoute>
         }
       />

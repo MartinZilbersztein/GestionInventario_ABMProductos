@@ -1,4 +1,3 @@
-import { useState } from "react";
 import "../common/Form.css";
 
 const Form = ({
@@ -14,7 +13,6 @@ const Form = ({
     e.preventDefault();
     const formData = Object.fromEntries(new FormData(e.target).entries());
     const { nombre, contacto, localidad, persona_contacto } = formData;
-    console.log(nombre);
     if (!nombre || !contacto || !localidad || !persona_contacto) {
       setErrorFormAbierto(true);
       return;
@@ -44,7 +42,6 @@ const Form = ({
                 name={field.name}
                 type={field.type || "text"}
                 placeholder={field.placeholder || ""}
-                onChange={(e) => handleChange(field.name, e.target.value)}
                 defaultValue={field.defaultValue || ""}
               />
             </div>

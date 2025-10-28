@@ -9,7 +9,7 @@ export const DBProvider = ({children}) =>{
     const [page, setPage] = useState(1);
     const [totalCount, setTotalCount] = useState(0);
     const [formAbierto, setFormAbierto] = useState(false);
-    const [formEditando, setFormEditando] = useState(null);
+    const [objetoEditando, setObjetoEditando] = useState(null);
     const [modoEdicion, setModoEdicion] = useState(false);
     const [errorFormAbierto, setErrorFormAbierto] = useState(false);
     const pageSize = 10;
@@ -54,7 +54,7 @@ export const DBProvider = ({children}) =>{
   };
   const editarObjetoDB = async (c) => {
     console.log(c);
-    setFormEditando(c);
+    setObjetoEditando(c);
     setModoEdicion(true);
     setFormAbierto(true);
   };
@@ -68,7 +68,7 @@ export const DBProvider = ({children}) =>{
       listarDB(page, nombreTabla);
     }
     setFormAbierto(false);
-    setFormEditando(null);
+    setObjetoEditando(null);
     setModoEdicion(false);
   };
   
@@ -79,14 +79,19 @@ export const DBProvider = ({children}) =>{
           page,
           totalCount,
           formAbierto,
-          formEditando,
+          objetoEditando,
           modoEdicion,
           errorFormAbierto,
+          listarDB,
+          setPage,
           setIsLoading,
           setFormAbierto,
-          setFormEditando,
+          setObjetoEditando,
           setModoEdicion,
-          setErrorFormAbierto
+          setErrorFormAbierto,
+          eliminarListaDB,
+          editarObjetoDB
+
         }}>
           {children}
       </DBContext.Provider>

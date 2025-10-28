@@ -10,24 +10,17 @@ import { useDB } from "../../contexts/DBContext.jsx";
 const Productos = () => {
     const pageSize = 10;
     const tabla = "clientes";
-
-    const {lista, isLoading, page, setPage, totalCount, formAbierto, setFormAbierto, clienteEditando, setClienteEditando, modoEdicion, setModoEdicion, errorFormAbierto, setErrorFormAbierto, listarDB, eliminarListaDB, agregarListaDB, editarObjetoDB,actualizarObjetoDB} = useDB;
+    const {lista, isLoading, page, setPage, totalCount, formAbierto, setFormAbierto, objetoEditando, setObjetoEditando, modoEdicion, setModoEdicion, errorFormAbierto, setErrorFormAbierto, listarDB, eliminarListaDB, agregarListaDB, editarObjetoDB,actualizarObjetoDB} = useDB();
 
 
   useEffect(() => {
     listarDB(page, tabla);
-    console.log("hola")
   }, [page]);
 
-  useEffect(()=>{
-    listarDB(page, tabla);
-    console.log("hola");
-  })
   const totalPages = Math.ceil(totalCount / pageSize);
 
 return (
     <div className="clientes-page">
-      {console.log(clienteEditando)}
       <Form
         isOpen={formAbierto}
         title={modoEdicion ? "Editar cliente" : "Nuevo cliente"}
@@ -36,32 +29,31 @@ return (
             name: "nombre",
             label: "Nombre",
             required: true,
-            defaultValue: clienteEditando?.nombre || "",
+            defaultValue: objetoEditando?.nombre || "",
           },
           {
             name: "contacto",
             label: "Contacto",
             type: "number",
             required: true,
-            defaultValue: clienteEditando?.contacto || "",
+            defaultValue: objetoEditando?.contacto || "",
           },
           {
             name: "localidad",
             label: "Localidad",
             required: true,
-            defaultValue: clienteEditando?.localidad || "",
+            defaultValue: objetoEditando?.localidad || "",
           },
           {
             name: "persona_contacto",
             label: "Persona de contacto",
             required: true,
-            defaultValue: clienteEditando?.persona_contacto || "",
-          },
+            defaultValue: objetoEditando?.persona_contacto || "", },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
           setFormAbierto(false);
-          setClienteEditando(null);
+          setObjetoEditando(null);
           setModoEdicion(false);
           setErrorFormAbierto(false);
         }}
