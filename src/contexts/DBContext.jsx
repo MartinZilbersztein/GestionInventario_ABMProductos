@@ -3,36 +3,36 @@ import { supabase } from "../database/supabase";
 
 const DBContext = createContext();
 
-export const DBProvider = ({children}) =>{
-    const [lista, setLista] = useState([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [page, setPage] = useState(1);
-    const [totalCount, setTotalCount] = useState(0);
-    const [formAbierto, setFormAbierto] = useState(false);
-    const [objetoEditando, setObjetoEditando] = useState(null);
-    const [modoEdicion, setModoEdicion] = useState(false);
-    const [errorFormAbierto, setErrorFormAbierto] = useState(false);
-    const pageSize = 10;
+export const DBProvider = ({ children }) => {
+  const [lista, setLista] = useState([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [page, setPage] = useState(1);
+  const [totalCount, setTotalCount] = useState(0);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [objetoEditando, setObjetoEditando] = useState(null);
+  const [modoEdicion, setModoEdicion] = useState(false);
+  const [errorFormAbierto, setErrorFormAbierto] = useState(false);
+  const pageSize = 10;
 
   const listarDB = async (pageNumber = 1, nombreTabla) => {
-      setIsLoading(true);
-      const from = (pageNumber - 1) * pageSize;
-      const to = from + pageSize - 1;
+    setIsLoading(true);
+    const from = (pageNumber - 1) * pageSize;
+    const to = from + pageSize - 1;
 
-      const { data, error, count } = await supabase
-        .from(nombreTabla)
-        .select("*", { count: "exact" })
-        .range(from, to)
-        .order("id", { ascending: true });
+    const { data, error, count } = await supabase
+      .from(nombreTabla)
+      .select("*", { count: "exact" })
+      .range(from, to)
+      .order("id", { ascending: true });
 
-      if (error) {
-        console.error(`("Error al obtener ${nombreTabla}:", error')`);
-      } else {
-        setLista(data);
-        setTotalCount(count);
-      }
-      setIsLoading(false);
-    };
+    if (error) {
+      console.error(`("Error al obtener ${nombreTabla}:", error')`);
+    } else {
+      setLista(data);
+      setTotalCount(count);
+    }
+    setIsLoading(false);
+  };
   const eliminarListaDB = async (id, nombreTabla) => {
     console.log(id);
     const { data, error } = await supabase.from(nombreTabla).delete().eq("id", id).select();
@@ -44,6 +44,7 @@ export const DBProvider = ({children}) =>{
     }
   };
   const agregarListaDB = async (objeto, nombreTabla) => {
+    console.log(objeto);
     const { data, error } = await supabase.from(nombreTabla).insert([objeto]).select();
     if (error) {
       console.error("Error al agregar cliente:", error);
@@ -53,13 +54,13 @@ export const DBProvider = ({children}) =>{
     }
   };
   const editarObjetoDB = async (c) => {
-    console.log(c);
     setObjetoEditando(c);
     setModoEdicion(true);
     setFormAbierto(true);
   };
   const actualizarObjetoDB = async (objeto, nombreTabla) => {
     console.log(objeto);
+    console.log("la tabla es " + nombreTabla);
     const { error } = await supabase.from(nombreTabla).update(objeto).eq("id", objeto.id);
 
     if (error) {
@@ -71,34 +72,34 @@ export const DBProvider = ({children}) =>{
     setObjetoEditando(null);
     setModoEdicion(false);
   };
-  
-    return(
-      <DBContext.Provider value={{
-          lista,
-          isLoading,
-          page,
-          totalCount,
-          formAbierto,
-          objetoEditando,
-          modoEdicion,
-          errorFormAbierto,
-          listarDB,
-          setPage,
-          setIsLoading,
-          setFormAbierto,
-          setObjetoEditando,
-          setModoEdicion,
-          setErrorFormAbierto,
-          eliminarListaDB,
-          editarObjetoDB
 
-        }}>
-          {children}
-      </DBContext.Provider>
-    )
-
-
-}
-
+  return (
+    <DBContext.Provider
+      value={{
+        lista,
+        isLoading,
+        page,
+        totalCount,
+        formAbierto,
+        objetoEditando,
+        modoEdicion,
+        errorFormAbierto,
+        listarDB,
+        setPage,
+        setIsLoading,
+        setFormAbierto,
+        setObjetoEditando,
+        setModoEdicion,
+        setErrorFormAbierto,
+        eliminarListaDB,
+        editarObjetoDB,
+        actualizarObjetoDB,
+        agregarListaDB,
+      }}
+    >
+      {children}
+    </DBContext.Provider>
+  );
+};
 
 export const useDB = () => useContext(DBContext);

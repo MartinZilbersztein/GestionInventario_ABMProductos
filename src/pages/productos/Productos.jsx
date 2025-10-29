@@ -1,4 +1,4 @@
-import React, { useEffect} from "react";
+import React, { useEffect } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
@@ -6,12 +6,29 @@ import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
 
-
 const Productos = () => {
-    const pageSize = 10;
-    const tabla = "clientes";
-    const {lista, isLoading, page, setPage, totalCount, formAbierto, setFormAbierto, objetoEditando, setObjetoEditando, modoEdicion, setModoEdicion, errorFormAbierto, setErrorFormAbierto, listarDB, eliminarListaDB, agregarListaDB, editarObjetoDB,actualizarObjetoDB} = useDB();
-
+  const pageSize = 10;
+  const tabla = "clientes";
+  const {
+    lista,
+    isLoading,
+    page,
+    setPage,
+    totalCount,
+    formAbierto,
+    setFormAbierto,
+    objetoEditando,
+    setObjetoEditando,
+    modoEdicion,
+    setModoEdicion,
+    errorFormAbierto,
+    setErrorFormAbierto,
+    listarDB,
+    eliminarListaDB,
+    agregarListaDB,
+    editarObjetoDB,
+    actualizarObjetoDB,
+  } = useDB();
 
   useEffect(() => {
     listarDB(page, tabla);
@@ -19,7 +36,7 @@ const Productos = () => {
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
-return (
+  return (
     <div className="clientes-page">
       <Form
         isOpen={formAbierto}
@@ -48,7 +65,8 @@ return (
             name: "persona_contacto",
             label: "Persona de contacto",
             required: true,
-            defaultValue: objetoEditando?.persona_contacto || "", },
+            defaultValue: objetoEditando?.persona_contacto || "",
+          },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
@@ -59,6 +77,9 @@ return (
         }}
         errorFormAbierto={errorFormAbierto}
         setErrorFormAbierto={setErrorFormAbierto}
+        nombreTabla={tabla}
+        modoEdicion={modoEdicion}
+        objetoEditando={objetoEditando}
       />
 
       <Sidebar />
@@ -143,4 +164,3 @@ return (
   );
 };
 export default Productos;
-
