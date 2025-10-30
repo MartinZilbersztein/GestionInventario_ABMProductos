@@ -8,7 +8,7 @@ import { useDB } from "../../contexts/DBContext.jsx";
 
 const Productos = () => {
   const pageSize = 10;
-  const tabla = "clientes";
+  const tabla = "productos";
   const {
     lista,
     isLoading,
@@ -40,8 +40,14 @@ const Productos = () => {
     <div className="clientes-page">
       <Form
         isOpen={formAbierto}
-        title={modoEdicion ? "Editar cliente" : "Nuevo cliente"}
+        title={modoEdicion ? "Editar producto" : "Nuevo producto"}
         fields={[
+          {
+            name: "codigo",
+            label: "Código",
+            required: true,
+            defaultValue: objetoEditando?.codigo || "",
+          },
           {
             name: "nombre",
             label: "Nombre",
@@ -49,23 +55,23 @@ const Productos = () => {
             defaultValue: objetoEditando?.nombre || "",
           },
           {
-            name: "contacto",
-            label: "Contacto",
+            name: "descripcion",
+            label: "Descripción",
+            required: true,
+            defaultValue: objetoEditando?.descripcion || "",
+          },
+          {
+            name: "extra",
+            label: "Información adicional",
+            required: false,
+            defaultValue: objetoEditando?.extra,
+          },
+          {
+            name: "precio",
+            label: "Precio",
             type: "number",
             required: true,
-            defaultValue: objetoEditando?.contacto || "",
-          },
-          {
-            name: "localidad",
-            label: "Localidad",
-            required: true,
-            defaultValue: objetoEditando?.localidad || "",
-          },
-          {
-            name: "persona_contacto",
-            label: "Persona de contacto",
-            required: true,
-            defaultValue: objetoEditando?.persona_contacto || "",
+            defaultValue: objetoEditando?.precio || "",
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -84,14 +90,14 @@ const Productos = () => {
 
       <Sidebar />
       <main className="app-main">
-        <Header title="Clientes" />
-        <div className="color-line"></div>
+        <Header title="Productos" />
+        <div className="color-line-productos"></div>
         <section className="clientes-section">
           <div className="clientes-container">
             <div className="clientes-header">
               <div className="clientes-actions">
                 <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
-                  Añadir cliente
+                  Añadir producto
                 </button>
                 <button className="btn btn-secondary">Filtros</button>
               </div>
@@ -99,15 +105,16 @@ const Productos = () => {
 
             <div className="clientes-table">
               {isLoading ? (
-                <p>Cargando clientes...</p>
+                <p>Cargando productos...</p>
               ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>Empresa</th>
-                      <th>Localidad</th>
-                      <th>Contacto</th>
-                      <th>Persona de contacto</th>
+                      <th>Código</th>
+                      <th>Nombre</th>
+                      <th>Descripción</th>
+                      <th>Información adicional</th>
+                      <th>Precio</th>
                       <th>Editar</th>
                       <th className="eliminar-col">Eliminar</th>
                     </tr>
@@ -115,10 +122,11 @@ const Productos = () => {
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
+                        <td>{c.codigo}</td>
                         <td>{c.nombre}</td>
-                        <td>{c.localidad}</td>
-                        <td>{c.contacto}</td>
-                        <td>{c.persona_contacto}</td>
+                        <td>{c.descripcion}</td>
+                        <td>{c.extra}</td>
+                        <td>${c.precio}</td>
                         <td className="eliminar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
                         </td>

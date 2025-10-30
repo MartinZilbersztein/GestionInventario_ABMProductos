@@ -62,7 +62,7 @@
   background: #d1d5db;
 }
 
-/* --- Tabla --- */
+/* --- Tabla genérica reutilizable --- */
 .clientes-table {
   background: white;
   border-radius: 10px;
@@ -73,8 +73,8 @@
 .clientes-table table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: auto; /* 🔹 Se adapta automáticamente al contenido */
   min-width: 900px;
-  table-layout: fixed;
 }
 
 .clientes-table th,
@@ -105,46 +105,19 @@
   transition: background-color 0.15s ease;
 }
 
-/* --- Anchos fijos por columna --- */
-.clientes-table th:nth-child(1),
-.clientes-table td:nth-child(1) {
-  width: 25%; /* Empresa */
-}
-
-.clientes-table th:nth-child(2),
-.clientes-table td:nth-child(2) {
-  width: 20%; /* Localidad */
-}
-
-.clientes-table th:nth-child(3),
-.clientes-table td:nth-child(3) {
-  width: 18%; /* Contacto */
-}
-
-.clientes-table th:nth-child(4),
-.clientes-table td:nth-child(4) {
-  width: 27%; /* Persona de contacto */
-}
-
-/* --- Columnas Editar y Eliminar más cercanas entre sí --- */
-.clientes-table th:nth-child(5),
-.clientes-table td:nth-child(5) {
-  width: 50px; /* Editar */
-  text-align: center;
-  padding: 0 4px;
-}
-
-.clientes-table th:nth-child(6),
-.clientes-table td:nth-child(6) {
+/* --- Últimas dos columnas: Editar y Eliminar --- */
+.clientes-table th:last-child,
+.clientes-table td:last-child {
   width: 55px; /* Eliminar */
   text-align: center;
   padding: 0 4px;
 }
 
-/* --- Ajuste visual del encabezado de Eliminar --- */
-th.eliminar-col {
+.clientes-table th:nth-last-child(2),
+.clientes-table td:nth-last-child(2) {
+  width: 50px; /* Editar */
   text-align: center;
-  padding-right: 4px;
+  padding: 0 4px;
 }
 
 /* --- Íconos --- */
@@ -159,13 +132,24 @@ td.eliminar svg:hover {
   transform: scale(1.15);
 }
 
+/* --- Encabezado Eliminar centrado --- */
+th.eliminar-col {
+  text-align: center;
+  padding-right: 4px;
+}
+
 /* --- Línea debajo del header --- */
-.color-line {
+.color-line-clientes {
   width: 100%;
   height: 3px;
   background-color: green; /* línea de color según ruta */
 }
 
+.color-line-productos {
+  width: 100%;
+  height: 3px;
+  background-color: rgb(213, 158, 28); /* línea de color según ruta */
+}
 /* --- Paginación --- */
 .clientes-pagination {
   margin-top: 16px;
@@ -222,4 +206,22 @@ td.eliminar svg:hover {
   .btn {
     padding: 6px 10px;
   }
+}
+/* Ajusta la columna de Editar */
+.clientes-table td:not(.eliminar) + .eliminar {
+  padding-left: 25px; /* <-- aumenta o disminuye la distancia */
+}
+
+/* Ajusta los íconos dentro de las celdas */
+.clientes-table td.eliminar {
+  text-align: center; /* centra el ícono dentro de la celda */
+  padding: 20px; /* espacio interno para que no quede pegado */
+}
+
+/* Ajusta la columna Eliminar */
+.clientes-table th.eliminar-col,
+.clientes-table td.eliminar:last-child {
+  padding-left: 20px; /* separa del borde izquierdo de la celda */
+  padding-right: 20px; /* separa del borde derecho de la tabla */
+  text-align: center; /* mantiene el ícono centrado dentro de la celda */
 }

@@ -37,7 +37,9 @@ const App = () => {
         path="/clientes"
         element={
           <ProtectedRoute>
-            <Clientes />
+            <DBProvider>
+              <Clientes />
+            </DBProvider>
           </ProtectedRoute>
         }
       />

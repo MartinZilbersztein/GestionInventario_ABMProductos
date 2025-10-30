@@ -16,6 +16,7 @@ export const DBProvider = ({ children }) => {
 
   const listarDB = async (pageNumber = 1, nombreTabla) => {
     setIsLoading(true);
+    console.log(nombreTabla);
     const from = (pageNumber - 1) * pageSize;
     const to = from + pageSize - 1;
 
@@ -26,9 +27,10 @@ export const DBProvider = ({ children }) => {
       .order("id", { ascending: true });
 
     if (error) {
-      console.error(`("Error al obtener ${nombreTabla}:", error')`);
+      console.error(`Error al obtener ${nombreTabla}:`, error);
     } else {
       setLista(data);
+      console.log(data);
       setTotalCount(count);
     }
     setIsLoading(false);
@@ -37,7 +39,7 @@ export const DBProvider = ({ children }) => {
     console.log(id);
     const { data, error } = await supabase.from(nombreTabla).delete().eq("id", id).select();
     if (error) {
-      console.error("Error al eliminar cliente:", error);
+      console.error(`Error al eliminar ${nombreTabla}:`, error);
     } else {
       console.log(data);
       listarDB(page, nombreTabla); // Refrescar la lista después de eliminar

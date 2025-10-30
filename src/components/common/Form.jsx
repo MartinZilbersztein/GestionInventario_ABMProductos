@@ -43,16 +43,22 @@ const Form = ({
   const handleSubmit = (e) => {
     e.preventDefault();
 
-    // ✅ obtenemos los datos del formulario directamente
     const datos = Object.fromEntries(new FormData(e.target).entries());
 
-    const { nombre, contacto, localidad, persona_contacto } = datos;
-    if (!nombre || !contacto || !localidad || !persona_contacto) {
+    // Validar solo campos requeridos
+    const camposRequeridos = fields.filter((f) => f.required);
+    const hayError = camposRequeridos.some((f) => {
+      const valor = datos[f.name];
+      return valor === undefined || valor === null || valor.toString().trim() === "";
+    });
+
+    if (hayError) {
       setErrorFormAbierto(true);
       return;
     }
 
-    onSubmit(datos, nombreTabla); // ✅ ahora siempre se manda lo actualizado
+    // Enviar datos
+    onSubmit(datos, nombreTabla);
     onClose();
     setErrorFormAbierto(false);
   };
