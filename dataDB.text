@@ -1,0 +1,50 @@
+tipo_producto
+campo	ejemplo
+id	1
+nombre	Puerta
+atributo_tipo_producto
+
+Define los atributos que pertenecen a un tipo.
+
+campo	ejemplo
+id	10
+tipo_producto_id	1 (Puerta)
+nombre_atributo	alto
+tipo_dato	numero
+opciones	NULL (o, si fuera choice: "madera,metal")
+
+Otro ejemplo para el mismo tipo de producto:
+
+campo	ejemplo
+id	11
+tipo_producto_id	1 (Puerta)
+nombre_atributo	material
+tipo_dato	choice
+opciones	"madera,metal"
+producto
+
+Un producto real en inventario.
+
+campo	ejemplo
+id	50
+tipo_producto_id	1 (Puerta)
+codigo	P-001
+descripcion	Puerta placa 80x200 cedro
+precio	120000
+valor_atributo_producto
+
+Acá guardás los valores reales de los atributos definidos para ese tipo, pero para cada producto.
+
+campo	ejemplo	significado
+id	500	—
+producto_id	50 (P-001)	este valor es para esta puerta
+atributo_tipo_producto_id	10 (alto)	qué atributo es
+valor	200	alto = 200
+
+Otro valor para el mismo producto:
+
+campo	ejemplo
+id	501
+producto_id	50
+atributo_tipo_producto_id	11 (material)
+valor	madera
