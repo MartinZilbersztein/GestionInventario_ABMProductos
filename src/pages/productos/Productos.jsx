@@ -31,7 +31,7 @@ const Productos = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(page, tabla);
+    listarDB(page, tabla, "codigo");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -61,17 +61,11 @@ const Productos = () => {
             defaultValue: objetoEditando?.descripcion || "",
           },
           {
-            name: "extra",
-            label: "Información adicional",
-            required: false,
-            defaultValue: objetoEditando?.extra,
-          },
-          {
             name: "precio",
             label: "Precio",
             type: "number",
             required: true,
-            defaultValue: objetoEditando?.precio || "",
+            defaultValue: objetoEditando?.precio || "0",
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -113,7 +107,6 @@ const Productos = () => {
                       <th>Código</th>
                       <th>Nombre</th>
                       <th>Descripción</th>
-                      <th>Información adicional</th>
                       <th>Precio</th>
                       <th>Editar</th>
                       <th className="eliminar-col">Eliminar</th>
@@ -124,8 +117,11 @@ const Productos = () => {
                       <tr key={i}>
                         <td>{c.codigo}</td>
                         <td>{c.nombre}</td>
-                        <td>{c.descripcion}</td>
-                        <td>{c.extra}</td>
+                        <td>
+                          {c.descripcion.length > 100
+                            ? c.descripcion.substring(0, 100) + "..."
+                            : c.descripcion}
+                        </td>
                         <td>${c.precio}</td>
                         <td className="eliminar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />

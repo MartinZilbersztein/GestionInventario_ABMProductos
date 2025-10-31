@@ -14,7 +14,7 @@ export const DBProvider = ({ children }) => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const pageSize = 10;
 
-  const listarDB = async (pageNumber = 1, nombreTabla) => {
+  const listarDB = async (pageNumber = 1, nombreTabla, atributoOrdenar = "id") => {
     setIsLoading(true);
     console.log(nombreTabla);
     const from = (pageNumber - 1) * pageSize;
@@ -24,7 +24,7 @@ export const DBProvider = ({ children }) => {
       .from(nombreTabla)
       .select("*", { count: "exact" })
       .range(from, to)
-      .order("id", { ascending: true });
+      .order(atributoOrdenar, { ascending: true });
 
     if (error) {
       console.error(`Error al obtener ${nombreTabla}:`, error);
