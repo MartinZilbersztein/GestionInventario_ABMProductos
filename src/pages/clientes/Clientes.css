@@ -1,4 +1,3 @@
-/* --- Layout general --- */
 .clientes-page {
   display: flex;
   min-height: 100vh;
@@ -62,33 +61,33 @@
   background: #d1d5db;
 }
 
-/* --- Tabla genérica reutilizable --- */
-.clientes-table {
+/* --- Tabla base estática --- */
+.tabla-estatica {
   background: white;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
   overflow-x: auto;
 }
 
-.clientes-table table {
+.tabla-estatica table {
   width: 100%;
   border-collapse: collapse;
-  table-layout: auto; /* 🔹 Se adapta automáticamente al contenido */
+  table-layout: fixed;
   min-width: 900px;
 }
 
-.clientes-table th,
-.clientes-table td {
+.tabla-estatica th,
+.tabla-estatica td {
   padding: 14px 16px;
   font-size: 14px;
   color: #4b5563;
   text-align: left;
-  white-space: nowrap;
+  white-space: normal;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.clientes-table th {
+.tabla-estatica th {
   background: #f9fafb;
   font-weight: 600;
   font-size: 15px;
@@ -96,60 +95,100 @@
   border-bottom: 2px solid #e5e7eb;
 }
 
-.clientes-table tbody tr:nth-child(even) {
+.tabla-estatica tbody tr:nth-child(even) {
   background: #f9fafb;
 }
 
-.clientes-table tbody tr:hover td {
+.tabla-estatica tbody tr:hover td {
   background: #eef6ff;
   transition: background-color 0.15s ease;
 }
 
-/* --- Últimas dos columnas: Editar y Eliminar --- */
-.clientes-table th:last-child,
-.clientes-table td:last-child {
-  width: 55px; /* Eliminar */
+/* --- Columnas Editar y Eliminar universales --- */
+.tabla-estatica th.col-editar,
+.tabla-estatica td.col-editar {
+  width: 50px; /* ancho fijo */
   text-align: center;
-  padding: 0 4px;
+  padding-left: 4px;
+  padding-right: 4px;
 }
 
-.clientes-table th:nth-last-child(2),
-.clientes-table td:nth-last-child(2) {
-  width: 50px; /* Editar */
+.tabla-estatica th.col-eliminar,
+.tabla-estatica td.col-eliminar {
+  width: 55px; /* ancho fijo */
   text-align: center;
-  padding: 0 4px;
+  padding-left: 4px; /* mismo padding en ambas tablas */
+  padding-right: 4px;
+}
+
+.tabla-estatica th.col-eliminar {
+  white-space: normal;
+  word-wrap: break-word;
 }
 
 /* --- Íconos --- */
-td.eliminar svg {
+.tabla-estatica td.col-editar svg,
+.tabla-estatica td.col-eliminar svg {
   cursor: pointer;
-  color: #b91c1c;
   transition: transform 0.15s ease, color 0.15s ease;
 }
 
-td.eliminar svg:hover {
-  color: #ef4444;
+.tabla-estatica td.col-editar svg:hover,
+.tabla-estatica td.col-eliminar svg:hover {
   transform: scale(1.15);
+  color: #2563eb;
 }
 
-/* --- Encabezado Eliminar centrado --- */
-th.eliminar-col {
-  text-align: center;
-  padding-right: 4px;
+/* --- Ejemplo: anchos específicos por tabla --- */
+/* Clientes */
+.tabla-clientes th:nth-child(1),
+.tabla-clientes td:nth-child(1) {
+  width: 140px;
+}
+.tabla-clientes th:nth-child(2),
+.tabla-clientes td:nth-child(2) {
+  width: 200px;
+}
+.tabla-clientes th:nth-child(3),
+.tabla-clientes td:nth-child(3) {
+  width: 225px;
+}
+.tabla-clientes th:nth-child(4),
+.tabla-clientes td:nth-child(4) {
+  width: 225px;
+}
+
+/* Productos */
+.tabla-productos th:nth-child(1),
+.tabla-productos td:nth-child(1) {
+  width: 80px;
+}
+.tabla-productos th:nth-child(2),
+.tabla-productos td:nth-child(2) {
+  width: 190px;
+}
+.tabla-productos th:nth-child(3),
+.tabla-productos td:nth-child(3) {
+  width: 420px;
+}
+.tabla-productos th:nth-child(4),
+.tabla-productos td:nth-child(4) {
+  width: 100px;
 }
 
 /* --- Línea debajo del header --- */
 .color-line-clientes {
   width: 100%;
   height: 3px;
-  background-color: green; /* línea de color según ruta */
+  background-color: green;
 }
 
 .color-line-productos {
   width: 100%;
   height: 3px;
-  background-color: rgb(213, 158, 28); /* línea de color según ruta */
+  background-color: rgb(213, 158, 28);
 }
+
 /* --- Paginación --- */
 .clientes-pagination {
   margin-top: 16px;
@@ -170,7 +209,6 @@ th.eliminar-col {
   transition: 0.15s ease, color 0.15s ease;
 }
 
-/* Botón habilitado */
 .clientes-pagination button.enabled {
   background: #2563eb;
   color: white;
@@ -180,7 +218,6 @@ th.eliminar-col {
   background: #1e40af;
 }
 
-/* Botón deshabilitado */
 .clientes-pagination button.disabled {
   background: #e5e7eb;
   color: #9ca3af;
@@ -199,29 +236,11 @@ th.eliminar-col {
     gap: 12px;
   }
 
-  .clientes-table table {
+  .tabla-estatica table {
     font-size: 13px;
   }
 
   .btn {
     padding: 6px 10px;
   }
-}
-/* Ajusta la columna de Editar */
-.clientes-table td:not(.eliminar) + .eliminar {
-  padding-left: 25px; /* <-- aumenta o disminuye la distancia */
-}
-
-/* Ajusta los íconos dentro de las celdas */
-.clientes-table td.eliminar {
-  text-align: center; /* centra el ícono dentro de la celda */
-  padding: 20px; /* espacio interno para que no quede pegado */
-}
-
-/* Ajusta la columna Eliminar */
-.clientes-table th.eliminar-col,
-.clientes-table td.eliminar:last-child {
-  padding-left: 20px; /* separa del borde izquierdo de la celda */
-  padding-right: 20px; /* separa del borde derecho de la tabla */
-  text-align: center; /* mantiene el ícono centrado dentro de la celda */
 }

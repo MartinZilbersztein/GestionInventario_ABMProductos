@@ -97,7 +97,7 @@ const Productos = () => {
               </div>
             </div>
 
-            <div className="clientes-table">
+            <div className="tabla-estatica tabla-productos">
               {isLoading ? (
                 <p>Cargando productos...</p>
               ) : (
@@ -108,8 +108,8 @@ const Productos = () => {
                       <th>Nombre</th>
                       <th>Descripción</th>
                       <th>Precio</th>
-                      <th>Editar</th>
-                      <th className="eliminar-col">Eliminar</th>
+                      <th className="col-editar">Editar</th>
+                      <th className="col-eliminar">Eliminar</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -123,10 +123,10 @@ const Productos = () => {
                             : c.descripcion}
                         </td>
                         <td>${c.precio}</td>
-                        <td className="eliminar">
+                        <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
                         </td>
-                        <td className="eliminar">
+                        <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
                             color="#b91c1c"

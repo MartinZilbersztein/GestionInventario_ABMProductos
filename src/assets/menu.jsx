@@ -1,10 +1,19 @@
-import {Images} from '../assets/images';
-const {blackImagenHome, blackImagenDinero, blackImagenCarrito, blackImagenCliente, blackImagenUsuario, blackImagenPlantilla} = Images;
-  export const menu = [
-    {label: 'Inicio', href: '/', icon: blackImagenHome, active: true},
-    {label: 'Presupuestos', href: '/presupuestos', icon: blackImagenDinero},
-    {label: 'Productos', href: '/productos', icon: blackImagenCarrito},
-    {label: 'Clientes', href: '/clientes', icon: blackImagenCliente},
-    {label: 'Usuarios', href: '/usuarios', icon: blackImagenUsuario},
-    {label: 'Plantilla', href: '/plantilla', icon: blackImagenPlantilla},
-  ];
+import { href } from "react-router";
+import { Images } from "../assets/images";
+const {
+  blackImagenHome,
+  blackImagenDinero,
+  blackImagenCarrito,
+  blackImagenCliente,
+  blackImagenUsuario,
+  blackImagenPlantilla,
+} = Images;
+export const menu = [
+  { label: "Inicio", href: "/", icon: blackImagenHome, active: true },
+  { label: "Presupuestos", href: "/presupuestos", icon: blackImagenDinero },
+  { label: "Clientes", href: "/clientes", icon: blackImagenCliente },
+  { label: "Productos", href: "/productos", icon: blackImagenCarrito },
+  { label: "Categorías", href: "/categorias", icon: blackImagenCarrito },
+  { label: "Usuarios", href: "/usuarios", icon: blackImagenUsuario },
+  { label: "Plantilla", href: "/plantilla", icon: blackImagenPlantilla },
+];
