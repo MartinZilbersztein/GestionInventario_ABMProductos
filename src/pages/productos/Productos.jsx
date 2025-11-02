@@ -31,7 +31,7 @@ const Productos = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(page, tabla, "codigo");
+    listarDB(page, tabla, null, null, "codigo");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -118,9 +118,11 @@ const Productos = () => {
                         <td>{c.codigo}</td>
                         <td>{c.nombre}</td>
                         <td>
-                          {c.descripcion.length > 100
-                            ? c.descripcion.substring(0, 100) + "..."
-                            : c.descripcion}
+                          {c.descripcion
+                            ? c.descripcion.length > 100
+                              ? c.descripcion.substring(0, 100) + "..."
+                              : c.descripcion
+                            : "—"}
                         </td>
                         <td>${c.precio}</td>
                         <td className="col-editar">

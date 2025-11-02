@@ -7,6 +7,7 @@ import Clientes from "./pages/clientes/Clientes";
 import Users from "./pages/users/Users";
 import Productos from "./pages/productos/Productos";
 import Categorias from "./pages/categorias/Categorias";
+import Elementos from "./pages/elementos/Elementos";
 import { DBProvider } from "./contexts/DBContext";
 
 const App = () => {
@@ -50,6 +51,16 @@ const App = () => {
           <ProtectedRoute>
             <DBProvider>
               <Categorias />
+            </DBProvider>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/elementos"
+        element={
+          <ProtectedRoute>
+            <DBProvider>
+              <Elementos />
             </DBProvider>
           </ProtectedRoute>
         }

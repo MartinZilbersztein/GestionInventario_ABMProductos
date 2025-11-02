@@ -51,7 +51,6 @@ const Clientes = () => {
           {
             name: "contacto",
             label: "Contacto",
-            type: "number",
             required: true,
             defaultValue: objetoEditando?.contacto || "",
           },

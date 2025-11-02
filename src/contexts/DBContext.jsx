@@ -14,27 +14,56 @@ export const DBProvider = ({ children }) => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const pageSize = 10;
 
-  const listarDB = async (pageNumber = 1, nombreTabla, atributoOrdenar = "id") => {
+  const listarDB = async (
+    pageNumber = 1,
+    nombreTabla,
+    camposSeleccionar = "*",
+    rpcName = null,
+    atributoOrdenar = "id"
+  ) => {
     setIsLoading(true);
-    console.log(nombreTabla);
-    const from = (pageNumber - 1) * pageSize;
-    const to = from + pageSize - 1;
 
-    const { data, error, count } = await supabase
-      .from(nombreTabla)
-      .select("*", { count: "exact" })
-      .range(from, to)
-      .order(atributoOrdenar, { ascending: true });
+    try {
+      let data = [];
+      let count = 0;
 
-    if (error) {
-      console.error(`Error al obtener ${nombreTabla}:`, error);
-    } else {
+      if (rpcName) {
+        // Llamada a RPC
+        const { data: rpcData, error: rpcError } = await supabase.rpc(rpcName);
+        if (rpcError) throw rpcError;
+
+        data = rpcData;
+        count = rpcData.length;
+      } else {
+        // Consulta normal
+        const from = (pageNumber - 1) * pageSize;
+        const to = from + pageSize - 1;
+
+        const {
+          data: tableData,
+          error,
+          count: tableCount,
+        } = await supabase
+          .from(nombreTabla)
+          .select(camposSeleccionar, { count: "exact" })
+          .range(from, to)
+          .order(atributoOrdenar, { ascending: true });
+
+        if (error) throw error;
+
+        data = tableData;
+        count = tableCount;
+      }
+
       setLista(data);
-      console.log(data);
       setTotalCount(count);
+    } catch (err) {
+      console.error(`Error al obtener ${nombreTabla}:`, err);
     }
+
     setIsLoading(false);
   };
+
   const eliminarListaDB = async (id, nombreTabla) => {
     console.log(id);
     const { data, error } = await supabase.from(nombreTabla).delete().eq("id", id).select();

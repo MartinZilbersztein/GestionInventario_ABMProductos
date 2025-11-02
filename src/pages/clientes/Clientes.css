@@ -175,6 +175,15 @@
 .tabla-productos td:nth-child(4) {
   width: 100px;
 }
+/*Categorías*/
+.tabla-categorias th:nth-child(1),
+.tabla-categorias td:nth-child(1) {
+  width: 200px;
+}
+.tabla-categorias th:nth-child(2),
+.tabla-categorias td:nth-child(2) {
+  width: 590px;
+}
 
 /* --- Línea debajo del header --- */
 .color-line-clientes {

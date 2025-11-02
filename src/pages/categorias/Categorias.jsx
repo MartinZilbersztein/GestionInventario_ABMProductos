@@ -8,7 +8,7 @@ import { useDB } from "../../contexts/DBContext";
 
 const Categorias = () => {
   const pageSize = 10;
-  const tabla = "tiposproducto";
+  const tabla = "tiposproductoxelementos";
   const {
     lista,
     isLoading,
@@ -31,7 +31,7 @@ const Categorias = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(page, tabla);
+    listarDB(1, "tiposproducto", "*", "listar_tiposproducto_con_elementos");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -46,26 +46,13 @@ const Categorias = () => {
             name: "nombre",
             label: "Nombre",
             required: true,
-            defaultValue: objetoEditando?.nombre || "",
+            defaultValue: objetoEditando?.nombre_tipoproducto || "",
           },
           {
-            name: "contacto",
-            label: "Contacto",
-            type: "number",
+            name: "campos",
+            label: "Campos",
             required: true,
-            defaultValue: objetoEditando?.contacto || "",
-          },
-          {
-            name: "localidad",
-            label: "Localidad",
-            required: true,
-            defaultValue: objetoEditando?.localidad || "",
-          },
-          {
-            name: "persona_contacto",
-            label: "Persona de contacto",
-            required: true,
-            defaultValue: objetoEditando?.persona_contacto || "",
+            defaultValue: objetoEditando?.elementos_asociados || "",
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -97,17 +84,15 @@ const Categorias = () => {
               </div>
             </div>
 
-            <div className="tabla-estatica tabla-clientes">
+            <div className="tabla-estatica tabla-categorias">
               {isLoading ? (
                 <p>Cargando categorías...</p>
               ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>Empresa</th>
-                      <th>Localidad</th>
-                      <th>Contacto</th>
-                      <th>Persona de contacto</th>
+                      <th>Nombre</th>
+                      <th>Elementos particulares</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -115,10 +100,12 @@ const Categorias = () => {
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
-                        <td>{c.nombre}</td>
-                        <td>{c.localidad}</td>
-                        <td>{c.contacto}</td>
-                        <td>{c.persona_contacto}</td>
+                        <td>{c.nombre_tipoproducto}</td>
+                        <td>
+                          {c.elementos_asociados && c.elementos_asociados.length > 0
+                            ? c.elementos_asociados.join(", ")
+                            : "-"}
+                        </td>
                         <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
                         </td>
