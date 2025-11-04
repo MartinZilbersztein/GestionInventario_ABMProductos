@@ -55,7 +55,6 @@ const Form = ({
     const camposRequeridos = fields.filter((f) => f.required);
     const hayError = camposRequeridos.some((f) => {
       const valor = objeto[f.name];
-      console.log(objeto);
       return valor === undefined || valor === null || valor.toString().trim() === "";
     });
 
@@ -64,7 +63,7 @@ const Form = ({
       return;
     }
     else{
-    if (objeto.id) objeto.id = objetoEditando.id;
+    if (objetoEditando && objetoEditando.id) objeto.id = objetoEditando.id;
     onSubmit(objeto, nombreTabla);
     onClose();
     setErrorFormAbierto(false);

@@ -41,73 +41,61 @@ const Atributos = () => {
 // Normaliza una palabra/label: trim, lowercase, espacios -> _
 const normalizarAtributo = (s) =>
   s.trim().toLowerCase().replace(/\s+/g, "_");
+
 const castearFormAtributos = (formData) => {
   const rawAtributos = (formData.atributos || "").trim();
   const rawValores = (formData.valores_posibles || "").trim();
 
-  if (!formData.nombre || !rawAtributos) {
-    return { __error: "Completar nombre y atributos." };
-  }
-
+  // 1️⃣ Separar atributos y valores
   const atributosArray = rawAtributos
     .split("-")
     .map((a) => a.trim())
     .filter((a) => a !== "");
 
-  if (atributosArray.length === 0) {
-    return { __error: "No se detectaron atributos válidos." };
-  }
-
-  // 🔹 Normalizar y ordenar alfabéticamente los atributos
-  const atributosNormalizados = atributosArray
-    .map(normalizarAtributo)
-    .sort((a, b) => a.localeCompare(b));
-
   const gruposValores = rawValores.length
     ? rawValores.split("-").map((g) => g.trim())
     : [];
 
-  if (gruposValores.length === 0) {
-    const valoresObj = {};
-    atributosNormalizados.forEach((at) => (valoresObj[at] = []));
-    return {
-      nombre: formData.nombre.trim(),
-      atributos: atributosNormalizados.join("-"),
-      valores_posibles: valoresObj,
-    };
+  // 2️⃣ Validar correspondencia
+  console.log(gruposValores.length);
+  console.log(atributosArray.length);
+  if (gruposValores.length !== atributosArray.length) {
+    setTextoErrorFormAbierto(
+      "La cantidad de grupos en 'Valores posibles' no coincide con la cantidad de atributos."
+    );
+    return;
   }
 
-  if (gruposValores.length !== atributosNormalizados.length) {
-    return {
-      __error:
-        "La cantidad de grupos en 'Valores posibles' no coincide con la cantidad de atributos.",
-    };
-  }
+  // 3️⃣ Crear pares atributo → valores
+  const pares = atributosArray.map((attr, i) => ({
+    atributo: normalizarAtributo(attr),
+    valores: gruposValores[i] || "",
+  }));
 
+  // 4️⃣ Ordenar alfabéticamente por atributo
+  pares.sort((a, b) => a.atributo.localeCompare(b.atributo));
+
+  // 5️⃣ Construir objeto final
   const valoresObj = {};
-  for (let i = 0; i < atributosNormalizados.length; i++) {
-    const grupo = gruposValores[i];
-    if (!grupo) {
-      valoresObj[atributosNormalizados[i]] = [];
-      continue;
-    }
-    const valores = grupo
+  pares.forEach(({ atributo, valores }) => {
+    const arrValores = valores
       .split(",")
-      .map((v) => {
-        const val = v.trim();
-        return val ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase() : "";
-      })
-      .filter((v) => v !== "");
+      .map((v) => v.trim())
+      .filter((v) => v !== "")
+      .map(
+        (v) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase()
+      );
+    valoresObj[atributo] = arrValores;
+  });
 
-    valoresObj[atributosNormalizados[i]] = valores;
-  }
-
+  // 6️⃣ Retornar objeto listo para insertar
   return {
     nombre: formData.nombre.trim(),
-    atributos: atributosNormalizados.join("-"), // 🔹 ahora guardados alfabéticamente
+    atributos: pares.map((p) => p.atributo).join("-"), // en orden alfabético
     valores_posibles: valoresObj,
   };
 };
+
 
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -127,7 +115,7 @@ const castearFormAtributos = (formData) => {
          {
   name: "atributos",
   label: "Atributos",
-  required: true,
+  required: false,
   defaultValue: objetoEditando?.atributos
     ? objetoEditando.atributos.replace(/_/g, " ")
     : "",
@@ -136,7 +124,7 @@ const castearFormAtributos = (formData) => {
          {
   name: "valores_posibles",
   label: "Valores posibles",
-  required: true,
+  required: false,
   defaultValue: objetoEditando?.valores_posibles
     ? Object.values(objetoEditando.valores_posibles)
         .map((arr) => arr.join(","))
@@ -199,16 +187,18 @@ const castearFormAtributos = (formData) => {
 
     {/* Mostrar los atributos con formato legible */}
    <td>
-  {typeof c.atributos === "string"
+  {!c.atributos || c.atributos.length === 0
+    ? "N/A"
+    : typeof c.atributos === "string"
     ? c.atributos
-        .split("-") // separa por cada atributo
+        .split("-")
         .map((attr) =>
           attr
             .trim()
-            .replace(/_/g, " ") // reemplaza "_" por espacio
-            .replace(/\b\w/g, (l) => l.toUpperCase()) // primera letra en mayúscula
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, (l) => l.toUpperCase())
         )
-        .join(", ") // une con coma y espacio
+        .join(", ")
     : Array.isArray(c.atributos)
     ? c.atributos
         .map((attr) =>
@@ -222,23 +212,27 @@ const castearFormAtributos = (formData) => {
  
 
     {/* Mostrar los valores posibles con nombres legibles */}
-    <td>
-      {c.valores_posibles
-        ? Object.entries(c.valores_posibles).map(([key, values]) => (
-            <div key={key}>
-              <strong>
-                {key
-                  .replace(/_/g, " ")
-                  .replace(/\b\w/g, (l) => l.toUpperCase())}
-                :
-              </strong>{" "}
-              {Array.isArray(values)
-                ? values.join(", ")
-                : JSON.stringify(values)}
-            </div>
-          ))
-        : ""}
-    </td>
+  <td>
+  {!c.valores_posibles ||
+  Object.keys(c.valores_posibles).length === 0
+    ? "N/A"
+    : typeof c.atributos === "string"
+    ? Object.entries(c.valores_posibles).map(([key, values]) => (
+        <div key={key}>
+          <strong>
+            {key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())}:
+          </strong>{" "}
+          {Array.isArray(values) && values.length === 0
+            ? "N/A"
+            : Array.isArray(values)
+            ? values.join(", ")
+            : JSON.stringify(values)}
+        </div>
+      ))
+    : "N/A"}
+</td>
+
+ 
 
     <td>${c.precio}</td>
 
