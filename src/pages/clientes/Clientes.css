@@ -184,6 +184,23 @@
 .tabla-categorias td:nth-child(2) {
   width: 590px;
 }
+/*Atributos*/
+.tabla-atributos th:nth-child(1),
+.tabla-atributos td:nth-child(1) {
+  width: 130px;
+}
+.tabla-atributos th:nth-child(2),
+.tabla-atributos td:nth-child(2) {
+  width: 200px;
+}
+.tabla-atributos th:nth-child(3),
+.tabla-atributos td:nth-child(3) {
+  width: 300px;
+}
+.tabla-atributos th:nth-child(4),
+.tabla-atributos td:nth-child(4) {
+  width: 160px;
+}
 
 /* --- Línea debajo del header --- */
 .color-line-clientes {
