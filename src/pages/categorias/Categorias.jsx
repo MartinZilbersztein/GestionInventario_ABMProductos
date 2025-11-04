@@ -8,7 +8,7 @@ import { useDB } from "../../contexts/DBContext";
 
 const Categorias = () => {
   const pageSize = 10;
-  const tabla = "tiposproductoxelementos";
+  const tabla = "tiposproducto";
   const {
     lista,
     isLoading,
@@ -31,7 +31,7 @@ const Categorias = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(1, "tiposproducto", "*", "listar_tiposproducto_con_elementos");
+    listarDB(1, tabla, "*", "listar_tiposproducto_con_elementos");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);

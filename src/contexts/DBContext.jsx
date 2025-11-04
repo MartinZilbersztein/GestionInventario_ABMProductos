@@ -12,6 +12,7 @@ export const DBProvider = ({ children }) => {
   const [objetoEditando, setObjetoEditando] = useState(null);
   const [modoEdicion, setModoEdicion] = useState(false);
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
+  const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
   const pageSize = 10;
 
   const listarDB = async (
@@ -90,7 +91,6 @@ export const DBProvider = ({ children }) => {
     setFormAbierto(true);
   };
   const actualizarObjetoDB = async (objeto, nombreTabla) => {
-    console.log(objeto);
     console.log("la tabla es " + nombreTabla);
     const { error } = await supabase.from(nombreTabla).update(objeto).eq("id", objeto.id);
 
@@ -115,6 +115,7 @@ export const DBProvider = ({ children }) => {
         objetoEditando,
         modoEdicion,
         errorFormAbierto,
+        textoErrorFormAbierto,
         listarDB,
         setPage,
         setIsLoading,
@@ -122,6 +123,7 @@ export const DBProvider = ({ children }) => {
         setObjetoEditando,
         setModoEdicion,
         setErrorFormAbierto,
+        setTextoErrorFormAbierto,
         eliminarListaDB,
         editarObjetoDB,
         actualizarObjetoDB,

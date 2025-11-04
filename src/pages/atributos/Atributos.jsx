@@ -8,7 +8,7 @@ import { useDB } from "../../contexts/DBContext";
 
 const Atributos = () => {
   const pageSize = 10;
-  const tabla = "atributos";
+  const tabla = "elementos";
   const {
     lista,
     isLoading,
@@ -23,6 +23,8 @@ const Atributos = () => {
     setModoEdicion,
     errorFormAbierto,
     setErrorFormAbierto,
+    textoErrorFormAbierto,
+    setTextoErrorFormAbierto,
     listarDB,
     eliminarListaDB,
     agregarListaDB,
@@ -30,9 +32,83 @@ const Atributos = () => {
     actualizarObjetoDB,
   } = useDB();
 
+
   useEffect(() => {
     listarDB(page, tabla);
   }, [page]);
+
+
+// Normaliza una palabra/label: trim, lowercase, espacios -> _
+const normalizarAtributo = (s) =>
+  s.trim().toLowerCase().replace(/\s+/g, "_");
+const castearFormAtributos = (formData) => {
+  const rawAtributos = (formData.atributos || "").trim();
+  const rawValores = (formData.valores_posibles || "").trim();
+
+  if (!formData.nombre || !rawAtributos) {
+    return { __error: "Completar nombre y atributos." };
+  }
+
+  const atributosArray = rawAtributos
+    .split("-")
+    .map((a) => a.trim())
+    .filter((a) => a !== "");
+
+  if (atributosArray.length === 0) {
+    return { __error: "No se detectaron atributos válidos." };
+  }
+
+  // 🔹 Normalizar y ordenar alfabéticamente los atributos
+  const atributosNormalizados = atributosArray
+    .map(normalizarAtributo)
+    .sort((a, b) => a.localeCompare(b));
+
+  const gruposValores = rawValores.length
+    ? rawValores.split("-").map((g) => g.trim())
+    : [];
+
+  if (gruposValores.length === 0) {
+    const valoresObj = {};
+    atributosNormalizados.forEach((at) => (valoresObj[at] = []));
+    return {
+      nombre: formData.nombre.trim(),
+      atributos: atributosNormalizados.join("-"),
+      valores_posibles: valoresObj,
+    };
+  }
+
+  if (gruposValores.length !== atributosNormalizados.length) {
+    return {
+      __error:
+        "La cantidad de grupos en 'Valores posibles' no coincide con la cantidad de atributos.",
+    };
+  }
+
+  const valoresObj = {};
+  for (let i = 0; i < atributosNormalizados.length; i++) {
+    const grupo = gruposValores[i];
+    if (!grupo) {
+      valoresObj[atributosNormalizados[i]] = [];
+      continue;
+    }
+    const valores = grupo
+      .split(",")
+      .map((v) => {
+        const val = v.trim();
+        return val ? val.charAt(0).toUpperCase() + val.slice(1).toLowerCase() : "";
+      })
+      .filter((v) => v !== "");
+
+    valoresObj[atributosNormalizados[i]] = valores;
+  }
+
+  return {
+    nombre: formData.nombre.trim(),
+    atributos: atributosNormalizados.join("-"), // 🔹 ahora guardados alfabéticamente
+    valores_posibles: valoresObj,
+  };
+};
+
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -48,18 +124,26 @@ const Atributos = () => {
             required: true,
             defaultValue: objetoEditando?.nombre || "",
           },
-          {
-            name: "atributos",
-            label: "Atributos",
-            required: true,
-            defaultValue: objetoEditando?.contacto || "",
-          },
-          {
-            name: "valores_posibles",
-            label: "Valores posibles",
-            required: true,
-            defaultValue: objetoEditando?.valores_posibles || "",
-          },
+         {
+  name: "atributos",
+  label: "Atributos",
+  required: true,
+  defaultValue: objetoEditando?.atributos
+    ? objetoEditando.atributos.replace(/_/g, " ")
+    : "",
+},
+
+         {
+  name: "valores_posibles",
+  label: "Valores posibles",
+  required: true,
+  defaultValue: objetoEditando?.valores_posibles
+    ? Object.values(objetoEditando.valores_posibles)
+        .map((arr) => arr.join(","))
+        .join(" - ")
+    : "",
+},
+ 
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
@@ -73,6 +157,9 @@ const Atributos = () => {
         nombreTabla={tabla}
         modoEdicion={modoEdicion}
         objetoEditando={objetoEditando}
+        preSubmit = {castearFormAtributos}
+        textoErrorFormAbierto={textoErrorFormAbierto}
+        setTextoErrorFormAbierto={setTextoErrorFormAbierto}
       />
 
       <Sidebar />
@@ -106,24 +193,69 @@ const Atributos = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {lista.map((c, i) => (
-                      <tr key={i}>
-                        <td>{c.nombre}</td>
-                        <td>{c.atributos}</td>
-                        <td>{c.valores_posibles}</td>
-                        <td>{c.precio}</td>
-                        <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
-                        </td>
-                        <td className="col-eliminar">
-                          <FaTrashAlt
-                            size={19}
-                            color="#b91c1c"
-                            onClick={() => eliminarListaDB(c.id, tabla)}
-                          />
-                        </td>
-                      </tr>
-                    ))}
+  {lista.map((c, i) => (
+  <tr key={i}>
+    <td>{c.nombre}</td>
+
+    {/* Mostrar los atributos con formato legible */}
+   <td>
+  {typeof c.atributos === "string"
+    ? c.atributos
+        .split("-") // separa por cada atributo
+        .map((attr) =>
+          attr
+            .trim()
+            .replace(/_/g, " ") // reemplaza "_" por espacio
+            .replace(/\b\w/g, (l) => l.toUpperCase()) // primera letra en mayúscula
+        )
+        .join(", ") // une con coma y espacio
+    : Array.isArray(c.atributos)
+    ? c.atributos
+        .map((attr) =>
+          attr
+            .replace(/_/g, " ")
+            .replace(/\b\w/g, (l) => l.toUpperCase())
+        )
+        .join(", ")
+    : String(c.atributos)}
+</td>
+ 
+
+    {/* Mostrar los valores posibles con nombres legibles */}
+    <td>
+      {c.valores_posibles
+        ? Object.entries(c.valores_posibles).map(([key, values]) => (
+            <div key={key}>
+              <strong>
+                {key
+                  .replace(/_/g, " ")
+                  .replace(/\b\w/g, (l) => l.toUpperCase())}
+                :
+              </strong>{" "}
+              {Array.isArray(values)
+                ? values.join(", ")
+                : JSON.stringify(values)}
+            </div>
+          ))
+        : ""}
+    </td>
+
+    <td>${c.precio}</td>
+
+    <td className="col-editar">
+      <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+    </td>
+    <td className="col-eliminar">
+      <FaTrashAlt
+        size={19}
+        color="#b91c1c"
+        onClick={() => eliminarListaDB(c.id, tabla)}
+      />
+    </td>
+  </tr>
+))}
+ 
+ 
                   </tbody>
                 </table>
               )}

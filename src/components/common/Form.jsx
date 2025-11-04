@@ -9,9 +9,11 @@ const Form = ({
   onSubmit,
   errorFormAbierto,
   setErrorFormAbierto,
+  textoErrorFormAbierto,
   nombreTabla,
   modoEdicion,
   objetoEditando,
+  preSubmit
 }) => {
   const [hayCambios, setHayCambios] = useState(false);
   const [formData, setFormData] = useState({});
@@ -44,11 +46,16 @@ const Form = ({
     e.preventDefault();
 
     const datos = Object.fromEntries(new FormData(e.target).entries());
-
+    const objeto = preSubmit ? preSubmit(datos) : datos;
+    if (!objeto) {
+      setErrorFormAbierto(true); 
+      return;
+    };
     // Validar solo campos requeridos
     const camposRequeridos = fields.filter((f) => f.required);
     const hayError = camposRequeridos.some((f) => {
-      const valor = datos[f.name];
+      const valor = objeto[f.name];
+      console.log(objeto);
       return valor === undefined || valor === null || valor.toString().trim() === "";
     });
 
@@ -56,12 +63,14 @@ const Form = ({
       setErrorFormAbierto(true);
       return;
     }
-
-    // Enviar datos
-    onSubmit(datos, nombreTabla);
+    else{
+    if (objeto.id) objeto.id = objetoEditando.id;
+    onSubmit(objeto, nombreTabla);
     onClose();
     setErrorFormAbierto(false);
-  };
+    }
+    // Enviar datos
+ };
 
   if (!isOpen) return null;
 
@@ -72,7 +81,7 @@ const Form = ({
 
         {errorFormAbierto && (
           <p className="alert alert-danger" style={{ fontSize: "16px" }}>
-            Por favor, complete todos los campos requeridos.
+          {textoErrorFormAbierto}
           </p>
         )}
 
