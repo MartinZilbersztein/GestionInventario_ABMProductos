@@ -16,6 +16,7 @@ export const menu = [
   { label: "Productos", href: "/productos", icon: blackImagenCarrito },
   { label: "Categorías", href: "/categorias", icon: blackImagenCategorias },
   { label: "Atributos", href: "/atributos", icon: blackImagenCategorias },
+  { label: "Opcionales", href: "/opcionales", icon: blackImagenCategorias },
   { label: "Usuarios", href: "/usuarios", icon: blackImagenUsuario },
   { label: "Plantilla", href: "/plantilla", icon: blackImagenPlantilla },
 ];

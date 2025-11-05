@@ -201,6 +201,15 @@
 .tabla-atributos td:nth-child(4) {
   width: 160px;
 }
+/*Propiedades*/
+.tabla-propiedades th:nth-child(1),
+.tabla-propiedades td:nth-child(1) {
+  width: 200px;
+}
+.tabla-propiedades th:nth-child(2),
+.tabla-propiedades td:nth-child(2) {
+  width: 590px;
+}
 
 /* --- Línea debajo del header --- */
 .color-line-clientes {
