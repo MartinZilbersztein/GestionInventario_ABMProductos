@@ -55,7 +55,6 @@ export const DBProvider = ({ children }) => {
         data = tableData;
         count = tableCount;
       }
-
       setLista(data);
       setTotalCount(count);
     } catch (err) {

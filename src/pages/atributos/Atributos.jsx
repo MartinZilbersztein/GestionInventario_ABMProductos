@@ -38,6 +38,32 @@ const Atributos = () => {
 
   // Normaliza una palabra/label: trim, lowercase, espacios -> _
   const totalPages = Math.ceil(totalCount / pageSize);
+  const castearFormAtributos = (formData) => {
+    // 1️⃣ Obtener y limpiar los datos base
+    const rawNombre = (formData.nombre || "").trim();
+    const rawValores = (formData.valores_posibles || "").trim();
+
+    // Si no hay nombre, no tiene sentido seguir
+    if (!rawNombre) return null;
+
+    // 2️⃣ Procesar los valores posibles (si existen)
+    let valoresArray = null;
+
+    if (rawValores.length > 0) {
+      valoresArray = rawValores
+        .split(",") // separar por coma
+        .map((v) => v.trim()) // eliminar espacios extra
+        .filter((v) => v !== ""); // eliminar vacíos
+    }
+
+    // 3️⃣ Preparar el resultado listo para insertar
+    const result = {
+      nombre: rawNombre,
+      valores_posibles: valoresArray ? JSON.stringify(valoresArray) : null, // jsonb válido
+    };
+
+    return result;
+  };
 
   return (
     <div className="clientes-page">
@@ -52,23 +78,19 @@ const Atributos = () => {
             defaultValue: objetoEditando?.nombre || "",
           },
           {
-            name: "atributos",
-            label: "Atributos",
-            required: false,
-            defaultValue: objetoEditando?.atributos
-              ? objetoEditando.atributos.replace(/_/g, " ")
-              : "",
-          },
-
-          {
             name: "valores_posibles",
             label: "Valores posibles",
             required: false,
-            defaultValue: objetoEditando?.valores_posibles
-              ? Object.values(objetoEditando.valores_posibles)
-                  .map((arr) => arr.join(","))
-                  .join(" - ")
-              : "",
+            defaultValue: (() => {
+              const v = objetoEditando?.valores_posibles;
+              if (!v) return "";
+
+              // Si es string (JSONB serializado), parsealo
+              const arr = typeof v === "string" ? JSON.parse(v) : v;
+
+              // Si al final es un array, devolvelo formateado
+              return Array.isArray(arr) ? arr.join(", ") : "";
+            })(),
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -82,6 +104,7 @@ const Atributos = () => {
         setErrorFormAbierto={setErrorFormAbierto}
         nombreTabla={tabla}
         modoEdicion={modoEdicion}
+        preSubmit={castearFormAtributos}
         objetoEditando={objetoEditando}
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
@@ -119,54 +142,27 @@ const Atributos = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.nombre}</td>
-
-                        {/* Mostrar los atributos con formato legible */}
-                        <td>
-                          {!c.atributos || c.atributos.length === 0
-                            ? "N/A"
-                            : typeof c.atributos === "string"
-                            ? c.atributos
-                                .split("-")
-                                .map((attr) =>
-                                  attr
-                                    .trim()
-                                    .replace(/_/g, " ")
-                                    .replace(/\b\w/g, (l) => l.toUpperCase())
-                                )
-                                .join(", ")
-                            : Array.isArray(c.atributos)
-                            ? c.atributos
-                                .map((attr) =>
-                                  attr.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-                                )
-                                .join(", ")
-                            : String(c.atributos)}
-                        </td>
-
                         {/* Mostrar los valores posibles con nombres legibles */}
                         <td>
-                          {!c.valores_posibles || Object.keys(c.valores_posibles).length === 0
-                            ? "N/A"
-                            : typeof c.atributos === "string"
-                            ? Object.entries(c.valores_posibles).map(([key, values]) => (
-                                <div key={key}>
-                                  <strong>
-                                    {key
-                                      .replace(/_/g, " ")
-                                      .replace(/\b\w/g, (l) => l.toUpperCase())}
-                                    :
-                                  </strong>{" "}
-                                  {Array.isArray(values) && values.length === 0
-                                    ? "N/A"
-                                    : Array.isArray(values)
-                                    ? values.join(", ")
-                                    : JSON.stringify(values)}
-                                </div>
-                              ))
-                            : "N/A"}
-                        </td>
+                          {(() => {
+                            let v = c.valores_posibles;
 
-                        <td>${c.precio}</td>
+                            // Intentar parsear si es string JSON
+                            if (typeof v === "string") {
+                              try {
+                                v = JSON.parse(v);
+                              } catch {}
+                            }
+
+                            // Mostrar "Personalizado" si no hay valores válidos
+                            if (!Array.isArray(v) || v.length === 0) return "Personalizado";
+
+                            // Mostrar valores formateados
+                            return v
+                              .map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase())
+                              .join(", ");
+                          })()}
+                        </td>
 
                         <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />

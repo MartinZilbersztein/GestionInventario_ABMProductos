@@ -111,7 +111,6 @@ const Opcionales = () => {
               ? objetoEditando.atributos.replace(/_/g, " ")
               : "",
           },
-
           {
             name: "valores_posibles",
             label: "Valores posibles",
