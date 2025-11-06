@@ -18,6 +18,10 @@ const Form = ({
   const [hayCambios, setHayCambios] = useState(false);
   const [formData, setFormData] = useState({});
   const [valoresIniciales, setValoresIniciales] = useState({});
+  const [formValues, setFormValues] = useState(() =>
+  Object.fromEntries(fields.map((f) => [f.name, f.defaultValue || ""]))
+);
+
 
   useEffect(() => {
     if (isOpen) {
@@ -86,18 +90,31 @@ const Form = ({
 
         <form className="modal-form" onSubmit={handleSubmit} onChange={handleChange}>
           {fields.map((field) => (
-            <div className="modal-field" key={field.name}>
-              <label>
-                {field.label} {field.required && <span className="text-danger">*</span>}
-              </label>
-              <input
-                name={field.name}
-                type={field.type || "text"}
-                placeholder={field.placeholder || ""}
-                defaultValue={field.defaultValue || ""}
-              />
-            </div>
-          ))}
+  <div key={field.name} className="form-field">
+    <label>{field.label}</label>
+
+    {field.customRender ? (
+      // 🔹 Si el campo tiene un render personalizado
+      field.customRender({
+        value: formValues[field.name],
+        onChange: (newValue) =>
+          setFormValues((prev) => ({ ...prev, [field.name]: newValue })),
+      })
+    ) : (
+      // 🔹 Si es un input normal
+      <input
+        type={field.type || "text"}
+        name={field.name}
+        required={field.required}
+        defaultValue={field.defaultValue}
+        onChange={(e) =>
+          setFormValues((prev) => ({ ...prev, [field.name]: e.target.value }))
+        }
+      />
+    )}
+  </div>
+))}
+
           {modoEdicion && <input type="hidden" name="id" value={objetoEditando?.id || ""} />}
 
           <div className="modal-actions">

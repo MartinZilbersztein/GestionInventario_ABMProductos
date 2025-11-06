@@ -191,15 +191,11 @@
 }
 .tabla-atributos th:nth-child(2),
 .tabla-atributos td:nth-child(2) {
-  width: 200px;
+  width: 400px;
 }
 .tabla-atributos th:nth-child(3),
 .tabla-atributos td:nth-child(3) {
-  width: 300px;
-}
-.tabla-atributos th:nth-child(4),
-.tabla-atributos td:nth-child(4) {
-  width: 160px;
+  width: 260px;
 }
 /*Propiedades*/
 .tabla-propiedades th:nth-child(1),

@@ -102,6 +102,17 @@ export const DBProvider = ({ children }) => {
     setObjetoEditando(null);
     setModoEdicion(false);
   };
+  const traerDatosTabla = async (nombreTabla) =>{
+       const { data: tableData, error } = await supabase
+  .from(nombreTabla)
+  .select('*')
+  .order('id', { ascending: true });
+
+if (error) throw error;
+
+console.log(tableData);
+return tableData; 
+  }
 
   return (
     <DBContext.Provider
@@ -127,6 +138,7 @@ export const DBProvider = ({ children }) => {
         editarObjetoDB,
         actualizarObjetoDB,
         agregarListaDB,
+        traerDatosTabla
       }}
     >
       {children}

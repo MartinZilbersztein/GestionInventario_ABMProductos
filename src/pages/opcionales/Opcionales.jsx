@@ -1,14 +1,16 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
+import {SelectMultiple} from "../../components/common/SelectMultiple"
 
 const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
+  const [atributos, setAtributos] = useState([]);
   const {
     lista,
     isLoading,
@@ -30,10 +32,14 @@ const Opcionales = () => {
     agregarListaDB,
     editarObjetoDB,
     actualizarObjetoDB,
+    traerDatosTabla,
   } = useDB();
-
+  useEffect(()=>{
+    setAtributos(traerDatosTabla("propiedades")); 
+  }, []);
   useEffect(() => {
     listarDB(page, tabla);
+    console.log(atributos);
   }, [page]);
 
   // Normaliza una palabra/label: trim, lowercase, espacios -> _
@@ -104,23 +110,25 @@ const Opcionales = () => {
             defaultValue: objetoEditando?.nombre || "",
           },
           {
-            name: "atributos",
-            label: "Atributos",
-            required: false,
-            defaultValue: objetoEditando?.atributos
-              ? objetoEditando.atributos.replace(/_/g, " ")
-              : "",
-          },
+  name: "atributos",
+  label: "Atributos",
+  required: false,
+  customRender: ({ value, onChange }) => (
+    <SelectMultiple
+      opciones={(Array.isArray(atributos) ? atributos : []).map((a) => a.nombre)}
+      value={value || []}
+      onChange={onChange}
+    />
+  ),
+  defaultValue: objetoEditando?.atributos || [],
+},
           {
-            name: "valores_posibles",
-            label: "Valores posibles",
-            required: false,
-            defaultValue: objetoEditando?.valores_posibles
-              ? Object.values(objetoEditando.valores_posibles)
-                  .map((arr) => arr.join(","))
-                  .join(" - ")
-              : "",
-          },
+      name: "precio",
+      label: "Precio",
+      type: "number",
+      required: false,
+      defaultValue: objetoEditando?.precio || "",
+    },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
@@ -163,7 +171,6 @@ const Opcionales = () => {
                     <tr>
                       <th>Nombre</th>
                       <th>Atributos</th>
-                      <th>Valores posibles</th>
                       <th>Precio</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
@@ -175,53 +182,8 @@ const Opcionales = () => {
                         <td>{c.nombre}</td>
 
                         {/* Mostrar los atributos con formato legible */}
-                        <td>
-                          {!c.atributos || c.atributos.length === 0
-                            ? "N/A"
-                            : typeof c.atributos === "string"
-                            ? c.atributos
-                                .split("-")
-                                .map((attr) =>
-                                  attr
-                                    .trim()
-                                    .replace(/_/g, " ")
-                                    .replace(/\b\w/g, (l) => l.toUpperCase())
-                                )
-                                .join(", ")
-                            : Array.isArray(c.atributos)
-                            ? c.atributos
-                                .map((attr) =>
-                                  attr.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
-                                )
-                                .join(", ")
-                            : String(c.atributos)}
-                        </td>
-
-                        {/* Mostrar los valores posibles con nombres legibles */}
-                        <td>
-                          {!c.valores_posibles || Object.keys(c.valores_posibles).length === 0
-                            ? "N/A"
-                            : typeof c.atributos === "string"
-                            ? Object.entries(c.valores_posibles).map(([key, values]) => (
-                                <div key={key}>
-                                  <strong>
-                                    {key
-                                      .replace(/_/g, " ")
-                                      .replace(/\b\w/g, (l) => l.toUpperCase())}
-                                    :
-                                  </strong>{" "}
-                                  {Array.isArray(values) && values.length === 0
-                                    ? "N/A"
-                                    : Array.isArray(values)
-                                    ? values.join(", ")
-                                    : JSON.stringify(values)}
-                                </div>
-                              ))
-                            : "N/A"}
-                        </td>
-
+                        <td>${c.atributos}</td>
                         <td>${c.precio}</td>
-
                         <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
                         </td>
