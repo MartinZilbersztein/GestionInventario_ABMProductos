@@ -65,7 +65,7 @@ const Form = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+    console.log(e);
     // Validaciones básicas por campo required
     for (const f of fields) {
       if (f.required) {
@@ -111,59 +111,57 @@ const Form = ({
         )}
 
         <form className="modal-form" onSubmit={handleSubmit}>
-          {fields.map((field) => (
-            <div className="modal-field" key={field.name}>
-              <label>
-                {field.label} {field.required && <span className="text-danger">*</span>}
-              </label>
+         {fields.map((field) => (
+  <div className="modal-field" key={field.name}>
+    {/* Evitamos renderizar label doble si usa customRender */}
+    {!field.customRender && (
+      <label>
+        {field.label} {field.required && <span className="text-danger">*</span>}
+      </label>
+    )}
 
-              {/* Si hay customRender lo usamos y le entregamos value/onChange */}
-              {field.customRender ? (
-                field.customRender({
-                  value: formValues[field.name],
-                  onChange: (val) => handleChange(field.name, val),
-                })
-              ) : field.type === "textarea" ? (
-                <textarea
-                  name={field.name}
-                  value={formValues[field.name] ?? ""}
-                  placeholder={field.placeholder || ""}
-                  onChange={(e) => handleChange(field.name, e.target.value)}
-                />
-              ) : field.type === "select" && field.multiple ? (
-                // select multiple básico (si tu Form no usa librería)
-                <select
-                  name={field.name}
-                  multiple
-                  value={formValues[field.name] ?? []}
-                  onChange={(e) =>
-                    handleChange(
-                      field.name,
-                      Array.from(e.target.selectedOptions, (opt) =>
-                        // si pasas value como object, necesitarás adaptar
-                        opt.value
-                      )
-                    )
-                  }
-                >
-                  {(field.options || []).map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                // input estándar
-                <input
-                  name={field.name}
-                  type={field.type || "text"}
-                  value={formValues[field.name] ?? ""}
-                  placeholder={field.placeholder || ""}
-                  onChange={(e) => handleChange(field.name, e.target.value)}
-                />
-              )}
-            </div>
-          ))}
+    {field.customRender ? (
+      field.customRender({
+        value: formValues[field.name],
+        onChange: (val) => handleChange(field.name, val),
+      })
+    ) : field.type === "textarea" ? (
+      <textarea
+        name={field.name}
+        value={formValues[field.name] ?? ""}
+        placeholder={field.placeholder || ""}
+        onChange={(e) => handleChange(field.name, e.target.value)}
+      />
+    ) : field.type === "select" && field.multiple ? (
+      <select
+        name={field.name}
+        multiple
+        value={formValues[field.name] ?? []}
+        onChange={(e) =>
+          handleChange(
+            field.name,
+            Array.from(e.target.selectedOptions, (opt) => opt.value)
+          )
+        }
+      >
+        {(field.options || []).map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    ) : (
+      <input
+        name={field.name}
+        type={field.type || "text"}
+        value={formValues[field.name] ?? ""}
+        placeholder={field.placeholder || ""}
+        onChange={(e) => handleChange(field.name, e.target.value)}
+      />
+    )}
+  </div>
+))}
+ 
 
           <div className="modal-actions">
             <button type="button" className="btn-discard" onClick={onClose}>

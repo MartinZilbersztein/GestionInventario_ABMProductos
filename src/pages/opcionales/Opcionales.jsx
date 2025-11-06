@@ -5,7 +5,8 @@ import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
-import SelectMultiple from "../../components/common/SelectMultiple"
+import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
+
 
 const Opcionales = () => {
   const pageSize = 10;
@@ -34,66 +35,18 @@ const Opcionales = () => {
     actualizarObjetoDB,
     traerDatosTabla,
   } = useDB();
-  useEffect(()=>{
-    setAtributos(traerDatosTabla("propiedades")); 
-  }, []);
+  useEffect(() => {
+  const cargarAtributos = async () => {
+    const datos = await traerDatosTabla("propiedades");
+    setAtributos(Array.isArray(datos) ? datos : []);
+  };
+  cargarAtributos();
+}, []);
   useEffect(() => {
     listarDB(page, tabla);
     console.log(atributos);
   }, [page]);
 
-  // Normaliza una palabra/label: trim, lowercase, espacios -> _
-  const normalizarAtributo = (s) => s.trim().toLowerCase().replace(/\s+/g, "_");
-
-  const castearFormAtributos = (formData) => {
-    const rawAtributos = (formData.atributos || "").trim();
-    const rawValores = (formData.valores_posibles || "").trim();
-
-    // 1️⃣ Separar atributos y valores
-    const atributosArray = rawAtributos
-      .split("-")
-      .map((a) => a.trim())
-      .filter((a) => a !== "");
-
-    const gruposValores = rawValores.length ? rawValores.split("-").map((g) => g.trim()) : [];
-
-    // 2️⃣ Validar correspondencia
-    console.log(gruposValores.length);
-    console.log(atributosArray.length);
-    if (gruposValores.length !== atributosArray.length) {
-      setTextoErrorFormAbierto(
-        "La cantidad de grupos en 'Valores posibles' no coincide con la cantidad de atributos."
-      );
-      return;
-    }
-
-    // 3️⃣ Crear pares atributo → valores
-    const pares = atributosArray.map((attr, i) => ({
-      atributo: normalizarAtributo(attr),
-      valores: gruposValores[i] || "",
-    }));
-
-    // 4️⃣ Ordenar alfabéticamente por atributo
-    pares.sort((a, b) => a.atributo.localeCompare(b.atributo));
-
-    // 5️⃣ Construir objeto final
-    const valoresObj = {};
-    pares.forEach(({ atributo, valores }) => {
-      const arrValores = valores
-        .split(",")
-        .map((v) => v.trim())
-        .filter((v) => v !== "")
-        .map((v) => v.charAt(0).toUpperCase() + v.slice(1).toLowerCase());
-      valoresObj[atributo] = arrValores;
-    });
-
-    // 6️⃣ Retornar objeto listo para insertar
-    return {
-      nombre: formData.nombre.trim(),
-      atributos: pares.map((p) => p.atributo).join("-"), // en orden alfabético
-      valores_posibles: valoresObj,
-    };
-  };
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -109,18 +62,20 @@ const Opcionales = () => {
             required: true,
             defaultValue: objetoEditando?.nombre || "",
           },
+
           {
   name: "atributos",
   label: "Atributos",
-  required: false,
   customRender: ({ value, onChange }) => (
-    <SelectMultiple
-      opciones={(Array.isArray(atributos) ? atributos : []).map((a) => a.nombre)}
-      value={Array.isArray(value) ? value : []}
+    <SelectMultipleAtributos
+      label="Atributos"
+      atributos={atributos}
+      value={value || []}
       onChange={onChange}
     />
   ),
 },
+
           {
       name: "precio",
       label: "Precio",
@@ -141,7 +96,6 @@ const Opcionales = () => {
         nombreTabla={tabla}
         modoEdicion={modoEdicion}
         objetoEditando={objetoEditando}
-        preSubmit={castearFormAtributos}
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
       />

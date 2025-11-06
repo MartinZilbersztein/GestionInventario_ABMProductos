@@ -74,7 +74,7 @@ export const DBProvider = ({ children }) => {
       listarDB(page, nombreTabla); // Refrescar la lista después de eliminar
     }
   };
-  const agregarListaDB = async (objeto, nombreTabla) => {
+  const agregarListaDB = async (objeto, nombreTabla, otraFuncionEjecutar = null) => {
     console.log(objeto);
     const { data, error } = await supabase.from(nombreTabla).insert([objeto]).select();
     if (error) {
@@ -82,6 +82,10 @@ export const DBProvider = ({ children }) => {
     } else {
       console.log(data);
       listarDB(page, nombreTabla); // Refrescar la lista después de agregar
+    }
+    if (otraFuncionEjecutar)
+    {
+      
     }
   };
   const editarObjetoDB = async (c) => {
