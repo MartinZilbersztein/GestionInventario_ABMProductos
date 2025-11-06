@@ -5,7 +5,7 @@ import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
-import {SelectMultiple} from "../../components/common/SelectMultiple"
+import SelectMultiple from "../../components/common/SelectMultiple"
 
 const Opcionales = () => {
   const pageSize = 10;
@@ -116,11 +116,10 @@ const Opcionales = () => {
   customRender: ({ value, onChange }) => (
     <SelectMultiple
       opciones={(Array.isArray(atributos) ? atributos : []).map((a) => a.nombre)}
-      value={value || []}
+      value={Array.isArray(value) ? value : []}
       onChange={onChange}
     />
   ),
-  defaultValue: objetoEditando?.atributos || [],
 },
           {
       name: "precio",

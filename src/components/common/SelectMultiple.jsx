@@ -1,7 +1,7 @@
 import { useState, useRef } from "react";
-import "../common/MultiSelectAtributos.css";
+import "../common/SelectMultiple.css";
 
-export default function MultiSelectAtributos({ opciones, value = [], onChange }) {
+export default function SelectMultiple({ opciones, value = [], onChange }) {
   const [inputValue, setInputValue] = useState("");
   const [focused, setFocused] = useState(false);
   const inputRef = useRef();
