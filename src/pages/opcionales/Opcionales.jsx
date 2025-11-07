@@ -7,7 +7,6 @@ import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
 import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
 
-
 const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
@@ -36,17 +35,15 @@ const Opcionales = () => {
     traerDatosTabla,
   } = useDB();
   useEffect(() => {
-  const cargarAtributos = async () => {
-    const datos = await traerDatosTabla("propiedades");
-    setAtributos(Array.isArray(datos) ? datos : []);
-  };
-  cargarAtributos();
-}, []);
+    const cargarAtributos = async () => {
+      const datos = await traerDatosTabla("propiedades");
+      setAtributos(Array.isArray(datos) ? datos : []);
+    };
+    cargarAtributos();
+  }, []);
   useEffect(() => {
-    listarDB(page, tabla);
-    console.log(atributos);
+    listarDB(page, tabla, null, "traerelementosconatributos");
   }, [page]);
-
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -64,25 +61,25 @@ const Opcionales = () => {
           },
 
           {
-  name: "atributos",
-  label: "Atributos",
-  customRender: ({ value, onChange }) => (
-    <SelectMultipleAtributos
-      label="Atributos"
-      atributos={atributos}
-      value={value || []}
-      onChange={onChange}
-    />
-  ),
-},
+            name: "atributos",
+            label: "Atributos",
+            customRender: ({ value, onChange }) => (
+              <SelectMultipleAtributos
+                label="Atributos"
+                atributos={atributos}
+                value={value || []}
+                onChange={onChange}
+              />
+            ),
+          },
 
           {
-      name: "precio",
-      label: "Precio",
-      type: "number",
-      required: false,
-      defaultValue: objetoEditando?.precio || "",
-    },
+            name: "precio",
+            label: "Precio",
+            type: "number",
+            required: false,
+            defaultValue: objetoEditando?.precio || "",
+          },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
@@ -98,6 +95,7 @@ const Opcionales = () => {
         objetoEditando={objetoEditando}
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+        rpcName={"traerelementosconatributos"}
       />
 
       <Sidebar />
@@ -133,9 +131,23 @@ const Opcionales = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.nombre}</td>
-
                         {/* Mostrar los atributos con formato legible */}
-                        <td>${c.atributos}</td>
+                        <td>
+                          {c.propiedades && c.propiedades.length > 0 ? (
+                            <span>
+                              {c.propiedades
+                                .map((p) =>
+                                  typeof p === "object"
+                                    ? Object.values(p).join("") // une las letras "A","l","t","o"
+                                    : p
+                                )
+                                .join(", ")}
+                            </span>
+                          ) : (
+                            <span>-</span>
+                          )}
+                        </td>
+
                         <td>${c.precio}</td>
                         <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
@@ -144,7 +156,9 @@ const Opcionales = () => {
                           <FaTrashAlt
                             size={19}
                             color="#b91c1c"
-                            onClick={() => eliminarListaDB(c.id, tabla)}
+                            onClick={() =>
+                              eliminarListaDB(c.id, tabla, "traerelementosconatributos")
+                            }
                           />
                         </td>
                       </tr>

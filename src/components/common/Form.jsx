@@ -11,10 +11,10 @@ const Form = ({
   errorFormAbierto,
   setErrorFormAbierto,
   nombreTabla,
-  modoEdicion,
   objetoEditando,
   textoErrorFormAbierto,
   setTextoErrorFormAbierto,
+  rpcName = null,
 }) => {
   // Inicializar valores del formulario desde fields[].defaultValue o ''
   const initialValues = {};
@@ -34,7 +34,11 @@ const Form = ({
   useEffect(() => {
     const next = {};
     fields.forEach((f) => {
-      if (objetoEditando && objetoEditando[f.name] !== undefined && objetoEditando[f.name] !== null) {
+      if (
+        objetoEditando &&
+        objetoEditando[f.name] !== undefined &&
+        objetoEditando[f.name] !== null
+      ) {
         next[f.name] = objetoEditando[f.name];
       } else {
         next[f.name] = f.defaultValue !== undefined ? f.defaultValue : "";
@@ -77,22 +81,35 @@ const Form = ({
           (Array.isArray(val) && val.length === 0);
         if (empty) {
           setErrorFormAbierto(true);
-          setTextoErrorFormAbierto && setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
+          setTextoErrorFormAbierto &&
+            setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
           return;
         }
       }
     }
 
     // permitir transformar antes de enviar
+
+    // permitir transformar antes de enviar
     let payload = { ...formValues };
+
+    // convertir strings vacíos a null
+    Object.keys(payload).forEach((key) => {
+      if (payload[key] === "") payload[key] = null;
+    });
+
     if (preSubmit) {
       const transformed = preSubmit(payload);
-      if (!transformed) return; // preSubmit puede devolver falsy para abortar y mostrar error
+      if (!transformed) return;
       payload = transformed;
     }
 
     // Llamar al onSubmit que viene del contexto (ej: agregarListaDB o actualizarObjetoDB)
-    await onSubmit(payload, nombreTabla);
+    if (rpcName) {
+      await onSubmit(payload, nombreTabla, rpcName);
+    } else {
+      await onSubmit(payload, nombreTabla);
+    }
     // cerrar y limpiar
     onClose();
     setErrorFormAbierto(false);
@@ -111,57 +128,56 @@ const Form = ({
         )}
 
         <form className="modal-form" onSubmit={handleSubmit}>
-         {fields.map((field) => (
-  <div className="modal-field" key={field.name}>
-    {/* Evitamos renderizar label doble si usa customRender */}
-    {!field.customRender && (
-      <label>
-        {field.label} {field.required && <span className="text-danger">*</span>}
-      </label>
-    )}
+          {fields.map((field) => (
+            <div className="modal-field" key={field.name}>
+              {/* Evitamos renderizar label doble si usa customRender */}
+              {!field.customRender && (
+                <label>
+                  {field.label} {field.required && <span className="text-danger">*</span>}
+                </label>
+              )}
 
-    {field.customRender ? (
-      field.customRender({
-        value: formValues[field.name],
-        onChange: (val) => handleChange(field.name, val),
-      })
-    ) : field.type === "textarea" ? (
-      <textarea
-        name={field.name}
-        value={formValues[field.name] ?? ""}
-        placeholder={field.placeholder || ""}
-        onChange={(e) => handleChange(field.name, e.target.value)}
-      />
-    ) : field.type === "select" && field.multiple ? (
-      <select
-        name={field.name}
-        multiple
-        value={formValues[field.name] ?? []}
-        onChange={(e) =>
-          handleChange(
-            field.name,
-            Array.from(e.target.selectedOptions, (opt) => opt.value)
-          )
-        }
-      >
-        {(field.options || []).map((opt) => (
-          <option key={opt.value} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </select>
-    ) : (
-      <input
-        name={field.name}
-        type={field.type || "text"}
-        value={formValues[field.name] ?? ""}
-        placeholder={field.placeholder || ""}
-        onChange={(e) => handleChange(field.name, e.target.value)}
-      />
-    )}
-  </div>
-))}
- 
+              {field.customRender ? (
+                field.customRender({
+                  value: formValues[field.name],
+                  onChange: (val) => handleChange(field.name, val),
+                })
+              ) : field.type === "textarea" ? (
+                <textarea
+                  name={field.name}
+                  value={formValues[field.name] ?? ""}
+                  placeholder={field.placeholder || ""}
+                  onChange={(e) => handleChange(field.name, e.target.value)}
+                />
+              ) : field.type === "select" && field.multiple ? (
+                <select
+                  name={field.name}
+                  multiple
+                  value={formValues[field.name] ?? []}
+                  onChange={(e) =>
+                    handleChange(
+                      field.name,
+                      Array.from(e.target.selectedOptions, (opt) => opt.value)
+                    )
+                  }
+                >
+                  {(field.options || []).map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  name={field.name}
+                  type={field.type || "text"}
+                  value={formValues[field.name] ?? ""}
+                  placeholder={field.placeholder || ""}
+                  onChange={(e) => handleChange(field.name, e.target.value)}
+                />
+              )}
+            </div>
+          ))}
 
           <div className="modal-actions">
             <button type="button" className="btn-discard" onClick={onClose}>
