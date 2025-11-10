@@ -1,11 +1,14 @@
+import React from "react";
 import { Autocomplete, TextField, Chip, FormControl, FormLabel } from "@mui/material";
 
 export default function SelectMultipleAtributos({ label, atributos = [], value = [], onChange }) {
   const opciones = Array.isArray(atributos)
-    ? atributos.map((a) => ({
-        label: a.nombre,
-        value: a.id,
-      }))
+    ? atributos.map((a) => ({ label: a.nombre, value: a.id }))
+    : [];
+
+  // Normalizar value: devolver array de ids
+  const valoresNormalizados = Array.isArray(value)
+    ? value.map((v) => (typeof v === "object" ? v.id ?? v.value : v))
     : [];
 
   return (
@@ -18,7 +21,7 @@ export default function SelectMultipleAtributos({ label, atributos = [], value =
         disableCloseOnSelect
         options={opciones}
         getOptionLabel={(option) => option.label || ""}
-        value={opciones.filter((opt) => value.includes(opt.value))}
+        value={opciones.filter((opt) => valoresNormalizados.includes(opt.value))}
         onChange={(e, newValue) => onChange(newValue.map((v) => v.value))}
         renderTags={(selected, getTagProps) =>
           selected.map((option, index) => (
@@ -31,16 +34,14 @@ export default function SelectMultipleAtributos({ label, atributos = [], value =
           ))
         }
         renderInput={(params) => (
-          <TextField {...params} variant="outlined" placeholder="Escribe para buscar atributos" />
+          <TextField {...params} variant="outlined" placeholder="Selecciona atributos" />
         )}
         sx={{
           "& .MuiOutlinedInput-root": { backgroundColor: "white" },
         }}
         slotProps={{
           popper: {
-            sx: {
-              zIndex: 99999, // 👈 más alto que tu modal
-            },
+            sx: { zIndex: 99999 },
           },
         }}
       />

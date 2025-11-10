@@ -1,6 +1,6 @@
-import React from 'react';
-import '../../components/common/Header.css';
-import avatar from '../../images/logochiquito.png';
+import React from "react";
+import "../../components/common/Header.css";
+import avatar from "../../images/logochiquito.png";
 
 const Header = ({ title }) => (
   <header className="app-header">

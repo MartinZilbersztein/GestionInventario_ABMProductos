@@ -17,6 +17,7 @@ const Form = ({
   rpcName = null,
 }) => {
   // Inicializar valores del formulario desde fields[].defaultValue o ''
+  const [idEditando, setIdEditando] = useState(null);
   const initialValues = {};
   fields.forEach((f) => {
     // Si objetoEditando tiene valor preferimos eso (ej: edición)
@@ -31,6 +32,10 @@ const Form = ({
   const [hayCambios, setHayCambios] = useState(false);
 
   // Si cambia objetoEditando o fields, re-inicializamos (cuando abren el modal en edición)
+  useEffect(() => {
+    setIdEditando(objetoEditando ? objetoEditando.id : null);
+    console.log(idEditando);
+  });
   useEffect(() => {
     const next = {};
     fields.forEach((f) => {
@@ -69,7 +74,6 @@ const Form = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log(e);
     // Validaciones básicas por campo required
     for (const f of fields) {
       if (f.required) {
@@ -92,6 +96,9 @@ const Form = ({
 
     // permitir transformar antes de enviar
     let payload = { ...formValues };
+    if (idEditando) {
+      payload.id = objetoEditando.id;
+    }
 
     // convertir strings vacíos a null
     Object.keys(payload).forEach((key) => {
@@ -100,6 +107,7 @@ const Form = ({
 
     if (preSubmit) {
       const transformed = preSubmit(payload);
+      console.log("entró");
       if (!transformed) return;
       payload = transformed;
     }

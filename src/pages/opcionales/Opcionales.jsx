@@ -6,6 +6,7 @@ import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
 import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
+import ErrorPopup from "../../components/common/ErrorPopup";
 
 const Opcionales = () => {
   const pageSize = 10;
@@ -42,7 +43,7 @@ const Opcionales = () => {
     cargarAtributos();
   }, []);
   useEffect(() => {
-    listarDB(page, tabla, null, "traerelementosconatributos");
+    listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -71,6 +72,11 @@ const Opcionales = () => {
                 onChange={onChange}
               />
             ),
+            defaultValue: Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
+              : Array.isArray(objetoEditando?.atributos)
+              ? objetoEditando.atributos
+              : [],
           },
 
           {
@@ -97,6 +103,10 @@ const Opcionales = () => {
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
         rpcName={"traerelementosconatributos"}
       />
+
+      {errorFormAbierto && (
+        <ErrorPopup message={textoErrorFormAbierto} onClose={() => setErrorFormAbierto(false)} />
+      )}
 
       <Sidebar />
       <main className="app-main">
@@ -132,25 +142,16 @@ const Opcionales = () => {
                       <tr key={i}>
                         <td>{c.nombre}</td>
                         {/* Mostrar los atributos con formato legible */}
-                        <td>
-                          {c.propiedades && c.propiedades.length > 0 ? (
-                            <span>
-                              {c.propiedades
-                                .map((p) =>
-                                  typeof p === "object"
-                                    ? Object.values(p).join("") // une las letras "A","l","t","o"
-                                    : p
-                                )
-                                .join(", ")}
-                            </span>
-                          ) : (
-                            <span>-</span>
-                          )}
-                        </td>
-
+                        {Array.isArray(c.atributos_posibles) && c.atributos_posibles.length > 0
+                          ? c.atributos_posibles.map((a) => a.nombre).join(", ")
+                          : "Sin atributos"}
                         <td>${c.precio}</td>
                         <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+                          <FaEdit
+                            size={19}
+                            color="black"
+                            onClick={() => editarObjetoDB(c, tabla)}
+                          />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt

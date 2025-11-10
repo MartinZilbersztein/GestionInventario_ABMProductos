@@ -5,6 +5,7 @@ import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
+import ErrorPopup from "../../components/common/ErrorPopup";
 
 const Atributos = () => {
   const pageSize = 10;
@@ -30,6 +31,10 @@ const Atributos = () => {
     agregarListaDB,
     editarObjetoDB,
     actualizarObjetoDB,
+    popupMessage,
+    showPopup,
+    setShowPopup,
+    handleShowPopup,
   } = useDB();
 
   useEffect(() => {
@@ -39,30 +44,25 @@ const Atributos = () => {
   // Normaliza una palabra/label: trim, lowercase, espacios -> _
   const totalPages = Math.ceil(totalCount / pageSize);
   const castearFormAtributos = (formData) => {
-    // 1️⃣ Obtener y limpiar los datos base
     const rawNombre = (formData.nombre || "").trim();
     const rawValores = (formData.valores_posibles || "").trim();
 
-    // Si no hay nombre, no tiene sentido seguir
     if (!rawNombre) return null;
 
-    // 2️⃣ Procesar los valores posibles (si existen)
     let valoresArray = null;
 
     if (rawValores.length > 0) {
       valoresArray = rawValores
         .split(",") // separar por coma
-        .map((v) => v.trim()) // eliminar espacios extra
-        .filter((v) => v !== ""); // eliminar vacíos
+        .map((v) => v.trim())
+        .filter((v) => v !== "");
     }
 
-    // 3️⃣ Preparar el resultado listo para insertar
-    const result = {
+    return {
       nombre: rawNombre,
-      valores_posibles: valoresArray ? JSON.stringify(valoresArray) : null, // jsonb válido
+      valores_posibles: valoresArray || null,
+      id: objetoEditando ? objetoEditando.id : undefined,
     };
-
-    return result;
   };
 
   return (
@@ -85,10 +85,15 @@ const Atributos = () => {
               const v = objetoEditando?.valores_posibles;
               if (!v) return "";
 
-              // Si es string (JSONB serializado), parsealo
-              const arr = typeof v === "string" ? JSON.parse(v) : v;
+              // Si viene como string (JSONB), intentar parsearlo
+              let arr;
+              try {
+                arr = typeof v === "string" ? JSON.parse(v) : v;
+              } catch {
+                arr = [];
+              }
 
-              // Si al final es un array, devolvelo formateado
+              // Si al final es array, devolverlo como texto separado por comas
               return Array.isArray(arr) ? arr.join(", ") : "";
             })(),
           },
@@ -109,6 +114,8 @@ const Atributos = () => {
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
       />
+
+      {showPopup && <ErrorPopup message={popupMessage} onClose={() => setShowPopup(false)} />}
 
       <Sidebar />
       <main className="app-main">
@@ -165,13 +172,24 @@ const Atributos = () => {
                         </td>
 
                         <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+                          <FaEdit
+                            size={19}
+                            color="black"
+                            onClick={() => {
+                              editarObjetoDB(c, tabla);
+                            }}
+                          />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
                             color="#b91c1c"
-                            onClick={() => eliminarListaDB(c.id, tabla)}
+                            onClick={() =>
+                              eliminarListaDB(c.id, tabla, null, {
+                                onPopup: handleShowPopup,
+                                onRefresh: () => listarDB(page, tabla), // opcional: fuerza refrescar
+                              })
+                            }
                           />
                         </td>
                       </tr>

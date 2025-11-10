@@ -13,10 +13,30 @@ export const DBProvider = ({ children }) => {
   const [modoEdicion, setModoEdicion] = useState(false);
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
+  const [popupMessage, setPopupMessage] = useState("");
+  const [showPopup, setShowPopup] = useState(false);
+
   const pageSize = 10;
 
   // ============================================
-  // 📄 LISTAR (Tablas o RPC)
+  // � RELACIONES
+  // ============================================
+  const relacionesDB = {
+    elementos: {
+      campoRelacion: "atributos",
+      tablaIntermedia: "elementosxpropiedades",
+      fkOrigen: "id_elemento",
+      fkDestino: "id_propiedad",
+    },
+    tiposproducto: {
+      campoRelacion: "propiedades",
+      tablaIntermedia: "tiposproductoxpropiedades",
+      fkOrigen: "id_tipoproducto",
+      fkDestino: "id_propiedad",
+    },
+  };
+  // ============================================
+  // �📄 LISTAR (Tablas o RPC)
   // ============================================
   const listarDB = async (
     pageNumber = 1,
@@ -82,7 +102,10 @@ export const DBProvider = ({ children }) => {
   // ============================================
   // ❌ ELIMINAR
   // ============================================
-  const eliminarListaDB = async (id, nombreTabla, rpcName = null) => {
+  // // eliminarListaDB en DBContext.jsx (reemplazar la existente)
+  const eliminarListaDB = async (id, nombreTabla, rpcName = null, options = {}) => {
+    // options = { onPopup: (msg) => void, onRefresh: () => void }
+    const { onPopup, onRefresh } = options || {};
     try {
       console.log("🗑️ Eliminando registro:", id);
 
@@ -90,22 +113,35 @@ export const DBProvider = ({ children }) => {
       if (error) throw error;
 
       console.log("✅ Registro eliminado correctamente");
-      await listarDB(page, nombreTabla, "*", rpcName);
-    } catch (error) {
-      console.error(`❌ Error al eliminar en ${nombreTabla}:`, error);
-    }
-  };
 
-  // ============================================
-  // 🔗 RELACIONES
-  // ============================================
-  const relacionesDB = {
-    elementos: {
-      campoRelacion: "atributos",
-      tablaIntermedia: "elementosxpropiedades",
-      fkOrigen: "id_elemento",
-      fkDestino: "id_propiedad",
-    },
+      // refrescar
+      if (onRefresh) await onRefresh();
+      else await listarDB(page, nombreTabla, "*", rpcName);
+    } catch (error) {
+      console.error("Error al eliminar:", error);
+
+      // si es FK (23503) avisamos con el callback onPopup si está definido
+      if (error.code === "23503" || (error.message && error.message.includes("foreign key"))) {
+        if (onPopup) {
+          onPopup("No se puede eliminar porque este registro está siendo usado por otro elemento.");
+        } else {
+          // fallback: el comportamiento anterior (no tocar textoErrorFormAbierto para forms)
+          setTextoErrorFormAbierto(
+            "No se puede eliminar este elemento porque está siendo usado por otro registro."
+          );
+          setErrorFormAbierto(true);
+        }
+        return;
+      }
+
+      // otros errores
+      if (onPopup) {
+        onPopup("Ocurrió un error al eliminar. Revisa la consola.");
+      } else {
+        setTextoErrorFormAbierto("Ocurrió un error al eliminar.");
+        setErrorFormAbierto(true);
+      }
+    }
   };
 
   // ============================================
@@ -166,29 +202,103 @@ export const DBProvider = ({ children }) => {
   // ============================================
   // ✏️ EDITAR
   // ============================================
-  const editarObjetoDB = async (c) => {
-    setObjetoEditando(c);
-    setModoEdicion(true);
-    setFormAbierto(true);
+  const editarObjetoDB = async (c, nombreTabla) => {
+    try {
+      // Si ya vino el objeto completo con las propiedades en el shape correcto, lo usamos.
+      const relacion = relacionesDB[nombreTabla];
+      if (!relacion) {
+        setObjetoEditando(c);
+        setModoEdicion(true);
+        setFormAbierto(true);
+        return;
+      }
+
+      // Si hay relación -> traemos los ids de la tabla intermedia
+      const { data: relRows, error: relError } = await supabase
+        .from(relacion.tablaIntermedia)
+        .select(relacion.fkDestino)
+        .eq(relacion.fkOrigen, c.id);
+
+      if (relError) throw relError;
+
+      const ids = Array.isArray(relRows) ? relRows.map((r) => r[relacion.fkDestino]) : [];
+
+      // Construimos objetoEditando con el campo de relación como array de ids
+      setObjetoEditando({ ...c, [relacion.campoRelacion]: ids });
+      setModoEdicion(true);
+      setFormAbierto(true);
+    } catch (err) {
+      console.error("Error al preparar edición:", err);
+      // Fallback: abrir con el objeto original
+      setObjetoEditando(c);
+      setModoEdicion(true);
+      setFormAbierto(true);
+    }
   };
 
   // ============================================
   // 🔄 ACTUALIZAR
   // ============================================
+
   const actualizarObjetoDB = async (objeto, nombreTabla, rpcName = null) => {
     try {
-      console.log("🛠️ Actualizando en tabla:", nombreTabla);
+      if (!objeto.id) {
+        throw new Error("El objeto no tiene ID definido para actualizar.");
+      }
 
-      const { error } = await supabase.from(nombreTabla).update(objeto).eq("id", objeto.id);
-      if (error) throw error;
+      const relacion = relacionesDB[nombreTabla];
+      const campoRelacion = relacion?.campoRelacion;
 
+      // 1️⃣ Actualizar columnas simples (sin relaciones)
+      const datosLimpios = { ...objeto };
+      if (campoRelacion) delete datosLimpios[campoRelacion];
+
+      const { error: updateError } = await supabase
+        .from(nombreTabla)
+        .update(datosLimpios)
+        .eq("id", objeto.id);
+
+      if (updateError) throw updateError;
+
+      // 2️⃣ Actualizar tabla intermedia si existe relación
+      if (relacion) {
+        const nuevosValores = objeto[campoRelacion] ?? [];
+
+        // Borrar las relaciones existentes
+        const { error: delError } = await supabase
+          .from(relacion.tablaIntermedia)
+          .delete()
+          .eq(relacion.fkOrigen, objeto.id);
+
+        if (delError) throw delError;
+
+        // Insertar las nuevas
+        if (nuevosValores.length > 0) {
+          const filas = nuevosValores.map((idRelacionado) => ({
+            [relacion.fkOrigen]: objeto.id,
+            [relacion.fkDestino]: idRelacionado,
+          }));
+
+          const { error: insError } = await supabase.from(relacion.tablaIntermedia).insert(filas);
+
+          if (insError) throw insError;
+        }
+      }
+
+      // 3️⃣ Refrescar la lista desde el RPC correcto
       await listarDB(page, nombreTabla, "*", rpcName);
+
       setFormAbierto(false);
       setObjetoEditando(null);
       setModoEdicion(false);
-    } catch (error) {
-      console.error("❌ Error al actualizar:", error);
+    } catch (err) {
+      console.error("❌ Error al actualizar:", err);
     }
+  };
+
+  const handleShowPopup = (msg) => {
+    setPopupMessage(msg);
+    setShowPopup(true);
   };
 
   // ============================================
@@ -219,6 +329,9 @@ export const DBProvider = ({ children }) => {
         modoEdicion,
         errorFormAbierto,
         textoErrorFormAbierto,
+        popupMessage,
+        showPopup,
+        setShowPopup,
         listarDB,
         eliminarListaDB,
         agregarListaDB,
@@ -232,6 +345,8 @@ export const DBProvider = ({ children }) => {
         setModoEdicion,
         setErrorFormAbierto,
         setTextoErrorFormAbierto,
+        setPopupMessage,
+        handleShowPopup,
       }}
     >
       {children}
