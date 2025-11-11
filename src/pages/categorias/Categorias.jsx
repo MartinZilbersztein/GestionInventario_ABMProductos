@@ -32,6 +32,7 @@ const Categorias = () => {
 
   useEffect(() => {
     listarDB(1, tabla, "*", "listar_tiposproducto_con_elementos");
+    console.log(lista);
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -92,7 +93,8 @@ const Categorias = () => {
                   <thead>
                     <tr>
                       <th>Nombre</th>
-                      <th>Elementos particulares</th>
+                      <th>Atributos</th>
+                      <th>Opcionales</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -100,15 +102,37 @@ const Categorias = () => {
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
-                        <td>{c.nombre_tipoproducto}</td>
+                        {/* 1️⃣ Nombre */}
+                        <td>{c.nombre}</td>
+
+                        {/* 2️⃣ Atributos / Propiedades */}
                         <td>
-                          {c.elementos_asociados && c.elementos_asociados.length > 0
-                            ? c.elementos_asociados.join(", ")
-                            : "-"}
+                          {Array.isArray(c.propiedades) && c.propiedades.length > 0
+                            ? c.propiedades
+                                .map((p) =>
+                                  p.nombre
+                                    ? p.nombre.charAt(0).toUpperCase() +
+                                      p.nombre.slice(1).toLowerCase()
+                                    : ""
+                                )
+                                .join(", ")
+                            : "N/A"}
                         </td>
+
+                        {/* 3️⃣ Opcionales posibles / Elementos compatibles */}
+                        <td>
+                          {Array.isArray(c.elementos) && c.elementos.length > 0
+                            ? c.elementos
+                                .map((e) => e.charAt(0).toUpperCase() + e.slice(1).toLowerCase())
+                                .join(", ")
+                            : "N/A"}{" "}
+                        </td>
+                        {/* 4️⃣ Editar */}
                         <td className="col-editar">
                           <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
                         </td>
+
+                        {/* 5️⃣ Eliminar */}
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
