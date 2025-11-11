@@ -28,12 +28,15 @@ export const DBProvider = ({ children }) => {
       fkOrigen: "id_elemento",
       fkDestino: "id_propiedad",
     },
-    tiposproducto: {
-      campoRelacion: "propiedades",
-      tablaIntermedia: "tiposproductoxpropiedades",
-      fkOrigen: "id_tipoproducto",
-      fkDestino: "id_propiedad",
-    },
+  tiposproducto: {
+    campoRelacion: "atributos", // relación principal
+    tablaIntermedia: "tiposproductoxpropiedades",
+    fkOrigen: "id_tipoproducto",
+    fkDestino: "id_propiedad",
+    campoRelacionOpcionales: "opcionales", // 🔹 NUEVO
+    tablaIntermediaOpcionales: "tiposproductoxelementos",
+    fkDestinoOpcionales: "id_elemento",
+  },
   };
   // ============================================
   // �📄 LISTAR (Tablas o RPC)
@@ -295,6 +298,29 @@ export const DBProvider = ({ children }) => {
       console.error("❌ Error al actualizar:", err);
     }
   };
+  // 🚀 Nuevo método para insertar/editar tipo de producto con relaciones
+const actualizarTipoProducto = async (objeto, tabla) => {
+  try {
+    const { id, nombre, atributos, opcionales } = objeto;
+
+    const { error } = await supabase.rpc("insertar_tiposproducto_con_relaciones", {
+      _id: id || null,
+      _nombre: nombre,
+      _atributos: atributos || [],
+      _opcionales: opcionales || [],
+    });
+
+    if (error) throw error;
+
+    // Refrescamos la lista
+    await listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+  } catch (err) {
+    console.error("Error en upsertTipoProducto:", err);
+    setErrorFormAbierto(true);
+    setTextoErrorFormAbierto("Error al guardar los cambios.");
+  }
+};
+
 
   const handleShowPopup = (msg) => {
     setPopupMessage(msg);
@@ -347,6 +373,7 @@ export const DBProvider = ({ children }) => {
         setTextoErrorFormAbierto,
         setPopupMessage,
         handleShowPopup,
+        actualizarTipoProducto
       }}
     >
       {children}

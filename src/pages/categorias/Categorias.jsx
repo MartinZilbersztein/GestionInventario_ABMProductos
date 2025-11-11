@@ -1,14 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
+import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
+import ErrorPopup from "../../components/common/ErrorPopup";
 
 const Categorias = () => {
   const pageSize = 10;
   const tabla = "tiposproducto";
+
+  const [atributos, setAtributos] = useState([]);
+  const [opcionales, setOpcionales] = useState([]);
+
   const {
     lista,
     isLoading,
@@ -23,16 +29,29 @@ const Categorias = () => {
     setModoEdicion,
     errorFormAbierto,
     setErrorFormAbierto,
+    textoErrorFormAbierto,
+    setTextoErrorFormAbierto,
     listarDB,
     eliminarListaDB,
-    agregarListaDB,
     editarObjetoDB,
-    actualizarObjetoDB,
+    traerDatosTabla,
+    actualizarTipoProducto
   } = useDB();
 
+  // Cargar atributos (propiedades) y opcionales (elementos)
   useEffect(() => {
-    listarDB(1, tabla, "*", "listar_tiposproducto_con_elementos");
-    console.log(lista);
+    const cargarDatos = async () => {
+      const datosAtributos = await traerDatosTabla("propiedades");
+      const datosOpcionales = await traerDatosTabla("elementos");
+      setAtributos(Array.isArray(datosAtributos) ? datosAtributos : []);
+      setOpcionales(Array.isArray(datosOpcionales) ? datosOpcionales : []);
+    };
+    cargarDatos();
+  }, []);
+
+  // Cargar lista principal de categorías con sus relaciones
+  useEffect(() => {
+    listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -47,16 +66,44 @@ const Categorias = () => {
             name: "nombre",
             label: "Nombre",
             required: true,
-            defaultValue: objetoEditando?.nombre_tipoproducto || "",
+            defaultValue: objetoEditando?.nombre || "",
           },
           {
-            name: "campos",
-            label: "Campos",
-            required: true,
-            defaultValue: objetoEditando?.elementos_asociados || "",
+            name: "atributos",
+            label: "Atributos",
+            customRender: ({ value, onChange }) => (
+              <SelectMultipleAtributos
+                label="Atributos"
+                atributos={atributos}
+                value={value || []}
+                onChange={onChange}
+              />
+            ),
+            defaultValue: Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) =>
+                  typeof p === "object" ? p.id : p
+                )
+              : [],
+          },
+          {
+            name: "opcionales",
+            label: "Opcionales",
+            customRender: ({ value, onChange }) => (
+              <SelectMultipleAtributos
+                label="Opcionales"
+                atributos={opcionales}
+                value={value || []}
+                onChange={onChange}
+              />
+            ),
+            defaultValue: Array.isArray(objetoEditando?.elementos)
+              ? objetoEditando.elementos.map((e) =>
+                  typeof e === "object" ? e.id : e
+                )
+              : [],
           },
         ]}
-        onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
+        onSubmit={actualizarTipoProducto}
         onClose={() => {
           setFormAbierto(false);
           setObjetoEditando(null);
@@ -68,7 +115,17 @@ const Categorias = () => {
         nombreTabla={tabla}
         modoEdicion={modoEdicion}
         objetoEditando={objetoEditando}
+        textoErrorFormAbierto={textoErrorFormAbierto}
+        setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+        rpcName={"listar_tiposproducto_con_elementos"}
       />
+
+      {errorFormAbierto && (
+        <ErrorPopup
+          message={textoErrorFormAbierto}
+          onClose={() => setErrorFormAbierto(false)}
+        />
+      )}
 
       <Sidebar />
       <main className="app-main">
@@ -78,14 +135,17 @@ const Categorias = () => {
           <div className="clientes-container">
             <div className="clientes-header">
               <div className="clientes-actions">
-                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
+                <button
+                  className="btn btn-primary"
+                  onClick={() => setFormAbierto(true)}
+                >
                   Añadir categoría
                 </button>
                 <button className="btn btn-secondary">Filtros</button>
               </div>
             </div>
 
-            <div className="tabla-estatica tabla-categorias">
+            <div className="tabla-estatica tabla-atributos">
               {isLoading ? (
                 <p>Cargando categorías...</p>
               ) : (
@@ -102,42 +162,49 @@ const Categorias = () => {
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
-                        {/* 1️⃣ Nombre */}
                         <td>{c.nombre}</td>
-
-                        {/* 2️⃣ Atributos / Propiedades */}
                         <td>
-                          {Array.isArray(c.propiedades) && c.propiedades.length > 0
+                          {Array.isArray(c.propiedades) &&
+                          c.propiedades.length > 0
                             ? c.propiedades
-                                .map((p) =>
-                                  p.nombre
-                                    ? p.nombre.charAt(0).toUpperCase() +
-                                      p.nombre.slice(1).toLowerCase()
-                                    : ""
+                                .map(
+                                  (a) =>
+                                    a.nombre.charAt(0).toUpperCase() +
+                                    a.nombre.slice(1)
                                 )
                                 .join(", ")
-                            : "N/A"}
+                            : "-"}
                         </td>
-
-                        {/* 3️⃣ Opcionales posibles / Elementos compatibles */}
                         <td>
-                          {Array.isArray(c.elementos) && c.elementos.length > 0
+                          {Array.isArray(c.elementos) &&
+                          c.elementos.length > 0
                             ? c.elementos
-                                .map((e) => e.charAt(0).toUpperCase() + e.slice(1).toLowerCase())
+                                .map(
+                                  (e) =>
+                                    e.charAt(0).toUpperCase() +
+                                    e.slice(1)
+                                )
                                 .join(", ")
-                            : "N/A"}{" "}
+                            : "-"}
                         </td>
-                        {/* 4️⃣ Editar */}
                         <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+                          <FaEdit
+                            size={19}
+                            color="black"
+                            onClick={() => editarObjetoDB(c, tabla)}
+                          />
                         </td>
-
-                        {/* 5️⃣ Eliminar */}
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
                             color="#b91c1c"
-                            onClick={() => eliminarListaDB(c.id, tabla)}
+                            onClick={() =>
+                              eliminarListaDB(
+                                c.id,
+                                tabla,
+                                "listar_tiposproducto_con_elementos"
+                              )
+                            }
                           />
                         </td>
                       </tr>
@@ -174,4 +241,5 @@ const Categorias = () => {
     </div>
   );
 };
+
 export default Categorias;
