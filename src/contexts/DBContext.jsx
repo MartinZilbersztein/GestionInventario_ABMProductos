@@ -28,15 +28,15 @@ export const DBProvider = ({ children }) => {
       fkOrigen: "id_elemento",
       fkDestino: "id_propiedad",
     },
-  tiposproducto: {
-    campoRelacion: "atributos", // relación principal
-    tablaIntermedia: "tiposproductoxpropiedades",
-    fkOrigen: "id_tipoproducto",
-    fkDestino: "id_propiedad",
-    campoRelacionOpcionales: "opcionales", // 🔹 NUEVO
-    tablaIntermediaOpcionales: "tiposproductoxelementos",
-    fkDestinoOpcionales: "id_elemento",
-  },
+    tiposproducto: {
+      campoRelacion: "atributos", // relación principal
+      tablaIntermedia: "tiposproductoxpropiedades",
+      fkOrigen: "id_tipoproducto",
+      fkDestino: "id_propiedad",
+      campoRelacionOpcionales: "opcionales", // 🔹 NUEVO
+      tablaIntermediaOpcionales: "tiposproductoxelementos",
+      fkDestinoOpcionales: "id_elemento",
+    },
   };
   // ============================================
   // �📄 LISTAR (Tablas o RPC)
@@ -205,34 +205,59 @@ export const DBProvider = ({ children }) => {
   // ============================================
   // ✏️ EDITAR
   // ============================================
+  // ============================================
+  // ✏️ EDITAR (actualizada)
+  // ============================================
   const editarObjetoDB = async (c, nombreTabla) => {
     try {
-      // Si ya vino el objeto completo con las propiedades en el shape correcto, lo usamos.
       const relacion = relacionesDB[nombreTabla];
-      if (!relacion) {
+
+      // 🚨 Si no hay relación o el registro no tiene ID, abrimos el formulario sin buscar relaciones
+      if (!relacion || !c?.id) {
+        console.warn("⚠️ Sin relación o sin ID, abriendo objeto directamente:", c);
         setObjetoEditando(c);
         setModoEdicion(true);
         setFormAbierto(true);
         return;
       }
 
-      // Si hay relación -> traemos los ids de la tabla intermedia
-      const { data: relRows, error: relError } = await supabase
+      const objetoEdit = { ...c };
+
+      // ✅ Traer IDs de atributos (propiedades)
+      const { data: relAtribs, error: errAtribs } = await supabase
         .from(relacion.tablaIntermedia)
         .select(relacion.fkDestino)
         .eq(relacion.fkOrigen, c.id);
 
-      if (relError) throw relError;
+      if (errAtribs) throw errAtribs;
 
-      const ids = Array.isArray(relRows) ? relRows.map((r) => r[relacion.fkDestino]) : [];
+      objetoEdit[relacion.campoRelacion] = Array.isArray(relAtribs)
+        ? relAtribs.map((r) => r[relacion.fkDestino])
+        : [];
 
-      // Construimos objetoEditando con el campo de relación como array de ids
-      setObjetoEditando({ ...c, [relacion.campoRelacion]: ids });
+      // ✅ Si tiene relación opcional (elementos), traer también
+      if (relacion.campoRelacionOpcionales) {
+        const { data: relOpc, error: errOpc } = await supabase
+          .from(relacion.tablaIntermediaOpcionales)
+          .select(relacion.fkDestinoOpcionales)
+          .eq(relacion.fkOrigen, c.id);
+
+        if (errOpc) throw errOpc;
+
+        objetoEdit[relacion.campoRelacionOpcionales] = Array.isArray(relOpc)
+          ? relOpc.map((r) => r[relacion.fkDestinoOpcionales])
+          : [];
+      }
+
+      console.log("📝 Objeto preparado para edición:", objetoEdit);
+
+      // Abrimos el formulario ya con los arrays de IDs cargados
+      setObjetoEditando(objetoEdit);
       setModoEdicion(true);
       setFormAbierto(true);
     } catch (err) {
-      console.error("Error al preparar edición:", err);
-      // Fallback: abrir con el objeto original
+      console.error("❌ Error al preparar edición:", err);
+      // fallback para no romper el flujo
       setObjetoEditando(c);
       setModoEdicion(true);
       setFormAbierto(true);
@@ -299,28 +324,27 @@ export const DBProvider = ({ children }) => {
     }
   };
   // 🚀 Nuevo método para insertar/editar tipo de producto con relaciones
-const actualizarTipoProducto = async (objeto, tabla) => {
-  try {
-    const { id, nombre, atributos, opcionales } = objeto;
+  const actualizarTipoProducto = async (objeto, tabla) => {
+    try {
+      const { id, nombre, atributos, opcionales } = objeto;
 
-    const { error } = await supabase.rpc("insertar_tiposproducto_con_relaciones", {
-      _id: id || null,
-      _nombre: nombre,
-      _atributos: atributos || [],
-      _opcionales: opcionales || [],
-    });
+      const { error } = await supabase.rpc("insertar_tiposproducto_con_relaciones", {
+        _id: id || null,
+        _nombre: nombre,
+        _atributos: atributos || [],
+        _opcionales: opcionales || [],
+      });
 
-    if (error) throw error;
+      if (error) throw error;
 
-    // Refrescamos la lista
-    await listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
-  } catch (err) {
-    console.error("Error en upsertTipoProducto:", err);
-    setErrorFormAbierto(true);
-    setTextoErrorFormAbierto("Error al guardar los cambios.");
-  }
-};
-
+      // Refrescamos la lista
+      await listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+    } catch (err) {
+      console.error("Error en insertTipoProducto:", err);
+      setErrorFormAbierto(true);
+      setTextoErrorFormAbierto("Error al guardar los cambios.");
+    }
+  };
 
   const handleShowPopup = (msg) => {
     setPopupMessage(msg);
@@ -373,7 +397,7 @@ const actualizarTipoProducto = async (objeto, tabla) => {
         setTextoErrorFormAbierto,
         setPopupMessage,
         handleShowPopup,
-        actualizarTipoProducto
+        actualizarTipoProducto,
       }}
     >
       {children}
