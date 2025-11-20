@@ -34,7 +34,6 @@ const Form = ({
   // Si cambia objetoEditando o fields, re-inicializamos (cuando abren el modal en edición)
   useEffect(() => {
     setIdEditando(objetoEditando ? objetoEditando.id : null);
-    console.log(idEditando);
   });
   useEffect(() => {
     const next = {};

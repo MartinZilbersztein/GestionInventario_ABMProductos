@@ -30,7 +30,7 @@ const Atributos = () => {
     eliminarListaDB,
     agregarListaDB,
     editarObjetoDB,
-    actualizarObjetoDB,
+    actualizarObjeto,
     popupMessage,
     showPopup,
     setShowPopup,
@@ -98,7 +98,7 @@ const Atributos = () => {
             })(),
           },
         ]}
-        onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
+        onSubmit={modoEdicion ? actualizarObjeto : agregarListaDB}
         onClose={() => {
           setFormAbierto(false);
           setObjetoEditando(null);
