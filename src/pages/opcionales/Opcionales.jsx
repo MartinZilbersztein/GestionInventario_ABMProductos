@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
@@ -12,6 +12,7 @@ const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
   const [atributos, setAtributos] = useState([]);
+
   const {
     lista,
     isLoading,
@@ -35,18 +36,24 @@ const Opcionales = () => {
     actualizarObjetoDB,
     traerDatosTabla,
   } = useDB();
+
   useEffect(() => {
     const cargarAtributos = async () => {
       const datos = await traerDatosTabla("propiedades");
       setAtributos(Array.isArray(datos) ? datos : []);
     };
     cargarAtributos();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   useEffect(() => {
-    listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+    listarDB(page, tabla, null, "traerelementosconatributos");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  const getIdFromRow = (c) => c?.id ?? c?.id_elemento ?? c?.id_elem ?? null;
 
   return (
     <div className="clientes-page">
@@ -60,7 +67,6 @@ const Opcionales = () => {
             required: true,
             defaultValue: objetoEditando?.nombre || "",
           },
-
           {
             name: "atributos",
             label: "Atributos",
@@ -78,13 +84,12 @@ const Opcionales = () => {
               ? objetoEditando.atributos
               : [],
           },
-
           {
             name: "precio",
             label: "Precio",
             type: "number",
             required: false,
-            defaultValue: objetoEditando?.precio || "",
+            defaultValue: objetoEditando?.precio ?? objetoEditando?.precio ?? "",
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -125,7 +130,7 @@ const Opcionales = () => {
 
             <div className="tabla-estatica tabla-atributos">
               {isLoading ? (
-                <p>Cargando atributos...</p>
+                <p>Cargando opcionales...</p>
               ) : (
                 <table>
                   <thead>
@@ -141,11 +146,12 @@ const Opcionales = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.nombre}</td>
-                        {/* Mostrar los atributos con formato legible */}
-                        {Array.isArray(c.atributos_posibles) && c.atributos_posibles.length > 0
-                          ? c.atributos_posibles.map((a) => a.nombre).join(", ")
-                          : "Sin atributos"}
-                        <td>${c.precio}</td>
+                        <td>
+                          {Array.isArray(c.propiedades) && c.propiedades.length > 0
+                            ? c.propiedades.map((a) => a.nombre).join(", ")
+                            : "Personalizado"}
+                        </td>
+                        <td>${c.precio ?? "-"}</td>
                         <td className="col-editar">
                           <FaEdit
                             size={19}
@@ -158,7 +164,7 @@ const Opcionales = () => {
                             size={19}
                             color="#b91c1c"
                             onClick={() =>
-                              eliminarListaDB(c.id, tabla, "traerelementosconatributos")
+                              eliminarListaDB(getIdFromRow(c), tabla, "traerelementosconatributos")
                             }
                           />
                         </td>
@@ -196,4 +202,5 @@ const Opcionales = () => {
     </div>
   );
 };
+
 export default Opcionales;

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import "./Form.css"; // asume que tienes estilos; ver notas abajo
+import "./Form.css";
 
 const Form = ({
   isOpen = false,
@@ -7,7 +7,7 @@ const Form = ({
   title,
   fields = [],
   onSubmit,
-  preSubmit, // opcional: función para transformar formValues antes de enviar
+  preSubmit,
   errorFormAbierto,
   setErrorFormAbierto,
   nombreTabla,
@@ -16,51 +16,47 @@ const Form = ({
   setTextoErrorFormAbierto,
   rpcName = null,
 }) => {
-  // Inicializar valores del formulario desde fields[].defaultValue o ''
-  const [idEditando, setIdEditando] = useState(null);
-  const initialValues = {};
-  fields.forEach((f) => {
-    // Si objetoEditando tiene valor preferimos eso (ej: edición)
-    if (objetoEditando && objetoEditando[f.name] !== undefined && objetoEditando[f.name] !== null) {
-      initialValues[f.name] = objetoEditando[f.name];
-    } else {
-      initialValues[f.name] = f.defaultValue !== undefined ? f.defaultValue : "";
-    }
-  });
-
-  const [formValues, setFormValues] = useState(initialValues);
-  const [hayCambios, setHayCambios] = useState(false);
-
-  // Si cambia objetoEditando o fields, re-inicializamos (cuando abren el modal en edición)
-  useEffect(() => {
-    setIdEditando(objetoEditando ? objetoEditando.id : null);
-    console.log(idEditando);
-  });
-  useEffect(() => {
-    const next = {};
+  // build initial values from fields + objetoEditando
+  const buildInitial = () => {
+    const initial = {};
     fields.forEach((f) => {
       if (
         objetoEditando &&
         objetoEditando[f.name] !== undefined &&
         objetoEditando[f.name] !== null
       ) {
-        next[f.name] = objetoEditando[f.name];
+        initial[f.name] = objetoEditando[f.name];
       } else {
-        next[f.name] = f.defaultValue !== undefined ? f.defaultValue : "";
+        initial[f.name] = f.defaultValue !== undefined ? f.defaultValue : "";
       }
     });
-    setFormValues(next);
+    return initial;
+  };
+
+  const [formValues, setFormValues] = useState(buildInitial());
+  const [hayCambios, setHayCambios] = useState(false);
+  const [idEditando, setIdEditando] = useState(null);
+
+  useEffect(() => {
+    setIdEditando(
+      objetoEditando
+        ? objetoEditando.id ?? objetoEditando.id_tipoproducto ?? objetoEditando.id_elemento ?? null
+        : null
+    );
+    setFormValues(buildInitial());
     setHayCambios(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, objetoEditando, fields]);
 
-  // Detectar cambios para habilitar botón Guardar
   useEffect(() => {
-    // comparar formValues con los valores iniciales calculados arriba
     const changed = fields.some((f) => {
-      const init = initialValues[f.name];
-      const cur = formValues[f.name];
-      // comparación simple; puedes mejorar para arrays/objetos
-      return JSON.stringify(init) !== JSON.stringify(cur);
+      const init =
+        objetoEditando && objetoEditando[f.name] !== undefined && objetoEditando[f.name] !== null
+          ? objetoEditando[f.name]
+          : f.defaultValue !== undefined
+          ? f.defaultValue
+          : "";
+      return JSON.stringify(init) !== JSON.stringify(formValues[f.name]);
     });
     setHayCambios(changed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +70,8 @@ const Form = ({
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Validaciones básicas por campo required
+
+    // validations
     for (const f of fields) {
       if (f.required) {
         const val = formValues[f.name];
@@ -92,33 +89,26 @@ const Form = ({
       }
     }
 
-    // permitir transformar antes de enviar
-
-    // permitir transformar antes de enviar
     let payload = { ...formValues };
-    if (idEditando) {
-      payload.id = objetoEditando.id;
-    }
+    if (idEditando) payload.id = idEditando;
 
-    // convertir strings vacíos a null
-    Object.keys(payload).forEach((key) => {
-      if (payload[key] === "") payload[key] = null;
-    });
+    // eliminar id:null para no romper inserts con not-null PK
+    if (payload.id === null) delete payload.id;
 
+    // transform before submit if needed
     if (preSubmit) {
       const transformed = preSubmit(payload);
-      console.log("entró");
       if (!transformed) return;
       payload = transformed;
     }
 
-    // Llamar al onSubmit que viene del contexto (ej: agregarListaDB o actualizarObjetoDB)
+    // call submit
     if (rpcName) {
       await onSubmit(payload, nombreTabla, rpcName);
     } else {
       await onSubmit(payload, nombreTabla);
     }
-    // cerrar y limpiar
+
     onClose();
     setErrorFormAbierto(false);
     setTextoErrorFormAbierto && setTextoErrorFormAbierto("");
@@ -130,15 +120,14 @@ const Form = ({
         <h2 className="modal-title">{title}</h2>
 
         {errorFormAbierto && (
-          <p className="alert alert-danger" style={{ fontSize: "16px" }}>
-            {textoErrorFormAbierto || "Por favor, complete todos los campos requeridos."}
+          <p className="alert alert-danger">
+            {textoErrorFormAbierto || "Por favor, complete los campos."}
           </p>
         )}
 
         <form className="modal-form" onSubmit={handleSubmit}>
           {fields.map((field) => (
             <div className="modal-field" key={field.name}>
-              {/* Evitamos renderizar label doble si usa customRender */}
               {!field.customRender && (
                 <label>
                   {field.label} {field.required && <span className="text-danger">*</span>}
@@ -154,7 +143,6 @@ const Form = ({
                 <textarea
                   name={field.name}
                   value={formValues[field.name] ?? ""}
-                  placeholder={field.placeholder || ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
                 />
               ) : field.type === "select" && field.multiple ? (
@@ -180,7 +168,6 @@ const Form = ({
                   name={field.name}
                   type={field.type || "text"}
                   value={formValues[field.name] ?? ""}
-                  placeholder={field.placeholder || ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
                 />
               )}

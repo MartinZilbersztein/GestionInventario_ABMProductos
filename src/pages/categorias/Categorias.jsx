@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+// Categorias.jsd
+import React, { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
@@ -35,26 +36,28 @@ const Categorias = () => {
     eliminarListaDB,
     editarObjetoDB,
     traerDatosTabla,
-    actualizarTipoProducto
+    actualizarTipoProducto,
   } = useDB();
 
-  // Cargar atributos (propiedades) y opcionales (elementos)
   useEffect(() => {
-    const cargarDatos = async () => {
-      const datosAtributos = await traerDatosTabla("propiedades");
-      const datosOpcionales = await traerDatosTabla("elementos");
-      setAtributos(Array.isArray(datosAtributos) ? datosAtributos : []);
-      setOpcionales(Array.isArray(datosOpcionales) ? datosOpcionales : []);
+    const cargar = async () => {
+      const datosA = await traerDatosTabla("propiedades");
+      const datosO = await traerDatosTabla("elementos");
+      setAtributos(Array.isArray(datosA) ? datosA : []);
+      setOpcionales(Array.isArray(datosO) ? datosO : []);
     };
-    cargarDatos();
+    cargar();
   }, []);
 
-  // Cargar lista principal de categorías con sus relaciones
   useEffect(() => {
     listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  // normalizar id para eliminar (evita undefined)
+  const getIdFromRow = (c) => c?.id ?? c?.id_tipoproducto ?? c?.id_tipo ?? null;
 
   return (
     <div className="clientes-page">
@@ -66,7 +69,7 @@ const Categorias = () => {
             name: "nombre",
             label: "Nombre",
             required: true,
-            defaultValue: objetoEditando?.nombre || "",
+            defaultValue: objetoEditando?.nombre || objetoEditando?.nombre_tipoproducto || "",
           },
           {
             name: "atributos",
@@ -79,10 +82,10 @@ const Categorias = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.propiedades)
-              ? objetoEditando.propiedades.map((p) =>
-                  typeof p === "object" ? p.id : p
-                )
+            defaultValue: Array.isArray(objetoEditando?.atributos)
+              ? objetoEditando.atributos
+              : Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
               : [],
           },
           {
@@ -96,10 +99,10 @@ const Categorias = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.elementos)
-              ? objetoEditando.elementos.map((e) =>
-                  typeof e === "object" ? e.id : e
-                )
+            defaultValue: Array.isArray(objetoEditando?.opcionales)
+              ? objetoEditando.opcionales
+              : Array.isArray(objetoEditando?.elementos)
+              ? objetoEditando.elementos.map((e) => (typeof e === "object" ? e.id : e))
               : [],
           },
         ]}
@@ -121,10 +124,7 @@ const Categorias = () => {
       />
 
       {errorFormAbierto && (
-        <ErrorPopup
-          message={textoErrorFormAbierto}
-          onClose={() => setErrorFormAbierto(false)}
-        />
+        <ErrorPopup message={textoErrorFormAbierto} onClose={() => setErrorFormAbierto(false)} />
       )}
 
       <Sidebar />
@@ -135,10 +135,7 @@ const Categorias = () => {
           <div className="clientes-container">
             <div className="clientes-header">
               <div className="clientes-actions">
-                <button
-                  className="btn btn-primary"
-                  onClick={() => setFormAbierto(true)}
-                >
+                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
                   Añadir categoría
                 </button>
                 <button className="btn btn-secondary">Filtros</button>
@@ -162,27 +159,27 @@ const Categorias = () => {
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
-                        <td>{c.nombre}</td>
+                        <td>{c.nombre ?? c.nombre_tipoproducto}</td>
                         <td>
-                          {Array.isArray(c.propiedades) &&
-                          c.propiedades.length > 0
+                          {Array.isArray(c.propiedades) && c.propiedades.length > 0
                             ? c.propiedades
-                                .map(
-                                  (a) =>
-                                    a.nombre.charAt(0).toUpperCase() +
-                                    a.nombre.slice(1)
+                                .map((p) =>
+                                  p.nombre
+                                    ? p.nombre.charAt(0).toUpperCase() + p.nombre.slice(1)
+                                    : ""
                                 )
                                 .join(", ")
                             : "-"}
                         </td>
                         <td>
-                          {Array.isArray(c.elementos) &&
-                          c.elementos.length > 0
+                          {Array.isArray(c.elementos) && c.elementos.length > 0
                             ? c.elementos
-                                .map(
-                                  (e) =>
-                                    e.charAt(0).toUpperCase() +
-                                    e.slice(1)
+                                .map((e) =>
+                                  typeof e === "string"
+                                    ? e.charAt(0).toUpperCase() + e.slice(1)
+                                    : e.nombre
+                                    ? e.nombre.charAt(0).toUpperCase() + e.nombre.slice(1)
+                                    : ""
                                 )
                                 .join(", ")
                             : "-"}
@@ -200,7 +197,7 @@ const Categorias = () => {
                             color="#b91c1c"
                             onClick={() =>
                               eliminarListaDB(
-                                c.id,
+                                getIdFromRow(c),
                                 tabla,
                                 "listar_tiposproducto_con_elementos"
                               )

@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import React, { useEffect } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
@@ -39,10 +39,12 @@ const Atributos = () => {
 
   useEffect(() => {
     listarDB(page, tabla);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
-  // Normaliza una palabra/label: trim, lowercase, espacios -> _
   const totalPages = Math.ceil(totalCount / pageSize);
+
+  // Transformar form a payload para la DB
   const castearFormAtributos = (formData) => {
     const rawNombre = (formData.nombre || "").trim();
     const rawValores = (formData.valores_posibles || "").trim();
@@ -50,19 +52,25 @@ const Atributos = () => {
     if (!rawNombre) return null;
 
     let valoresArray = null;
-
     if (rawValores.length > 0) {
       valoresArray = rawValores
-        .split(",") // separar por coma
+        .split(",")
         .map((v) => v.trim())
         .filter((v) => v !== "");
     }
 
-    return {
+    // Si estamos editando, devolvemos id para actualización; si es creación, omitimos id (DB genera)
+    const payload = {
       nombre: rawNombre,
       valores_posibles: valoresArray || null,
-      id: objetoEditando ? objetoEditando.id : undefined,
     };
+
+    if (objetoEditando && objetoEditando.id) {
+      // para actualizar enviamos id por separado (Form y actualizarObjetoDB usan objeto.id)
+      payload.id = objetoEditando.id;
+    }
+
+    return payload;
   };
 
   return (
@@ -84,16 +92,12 @@ const Atributos = () => {
             defaultValue: (() => {
               const v = objetoEditando?.valores_posibles;
               if (!v) return "";
-
-              // Si viene como string (JSONB), intentar parsearlo
               let arr;
               try {
                 arr = typeof v === "string" ? JSON.parse(v) : v;
               } catch {
                 arr = [];
               }
-
-              // Si al final es array, devolverlo como texto separado por comas
               return Array.isArray(arr) ? arr.join(", ") : "";
             })(),
           },
@@ -149,22 +153,15 @@ const Atributos = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.nombre}</td>
-                        {/* Mostrar los valores posibles con nombres legibles */}
                         <td>
                           {(() => {
                             let v = c.valores_posibles;
-
-                            // Intentar parsear si es string JSON
                             if (typeof v === "string") {
                               try {
                                 v = JSON.parse(v);
                               } catch {}
                             }
-
-                            // Mostrar "Personalizado" si no hay valores válidos
                             if (!Array.isArray(v) || v.length === 0) return "Personalizado";
-
-                            // Mostrar valores formateados
                             return v
                               .map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase())
                               .join(", ");
@@ -187,7 +184,7 @@ const Atributos = () => {
                             onClick={() =>
                               eliminarListaDB(c.id, tabla, null, {
                                 onPopup: handleShowPopup,
-                                onRefresh: () => listarDB(page, tabla), // opcional: fuerza refrescar
+                                onRefresh: () => listarDB(page, tabla),
                               })
                             }
                           />

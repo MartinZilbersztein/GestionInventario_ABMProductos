@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useState } from "react";
 import { supabase } from "../database/supabase";
 
 const DBContext = createContext();
@@ -18,9 +18,7 @@ export const DBProvider = ({ children }) => {
 
   const pageSize = 10;
 
-  // ============================================
-  // � RELACIONES
-  // ============================================
+  // relaciones (configuradas según tu schema)
   const relacionesDB = {
     elementos: {
       campoRelacion: "atributos",
@@ -29,18 +27,19 @@ export const DBProvider = ({ children }) => {
       fkDestino: "id_propiedad",
     },
     tiposproducto: {
-      campoRelacion: "atributos", // relación principal
+      campoRelacion: "atributos", // para propiedades
       tablaIntermedia: "tiposproductoxpropiedades",
       fkOrigen: "id_tipoproducto",
       fkDestino: "id_propiedad",
-      campoRelacionOpcionales: "opcionales", // 🔹 NUEVO
+      // opcionales (elementos)
+      campoRelacionOpcionales: "opcionales",
       tablaIntermediaOpcionales: "tiposproductoxelementos",
+      fkOrigenOpcionales: "id_tipoproducto",
       fkDestinoOpcionales: "id_elemento",
     },
   };
-  // ============================================
-  // �📄 LISTAR (Tablas o RPC)
-  // ============================================
+
+  // listarDB (soporta rpc)
   const listarDB = async (
     pageNumber = 1,
     nombreTabla,
@@ -49,34 +48,18 @@ export const DBProvider = ({ children }) => {
     atributoOrdenar = "id"
   ) => {
     setIsLoading(true);
-
     try {
       let data = [];
       let count = 0;
-
       if (rpcName) {
-        // ✅ Llamada a RPC
+        // Si tu RPC necesita parámetros, adaptalo; ahora lo llamamos sin params
         const { data: rpcData, error: rpcError } = await supabase.rpc(rpcName);
         if (rpcError) throw rpcError;
-
-        // 🔁 Map sobre propiedades
-        data = rpcData.map((c) => ({
-          ...c,
-          propiedades: c.propiedades
-            ? c.propiedades.map((p) => ({
-                ...p,
-                nombreFormateado: p.nombre?.toUpperCase?.(),
-              }))
-            : [],
-        }));
-
-        count = data.length;
-        console.log(`✅ Datos obtenidos desde RPC '${rpcName}':`, data);
+        data = rpcData;
+        count = Array.isArray(data) ? data.length : 0;
       } else {
-        // ✅ Consulta normal
         const from = (pageNumber - 1) * pageSize;
         const to = from + pageSize - 1;
-
         const {
           data: tableData,
           error,
@@ -86,49 +69,36 @@ export const DBProvider = ({ children }) => {
           .select(camposSeleccionar, { count: "exact" })
           .range(from, to)
           .order(atributoOrdenar, { ascending: true });
-
         if (error) throw error;
-
         data = tableData;
         count = tableCount;
       }
-
-      setLista(data);
-      setTotalCount(count);
+      setLista(data || []);
+      setTotalCount(Number(count) || 0);
     } catch (err) {
       console.error(`❌ Error al obtener ${nombreTabla || rpcName}:`, err);
+      setLista([]);
+      setTotalCount(0);
     }
-
     setIsLoading(false);
   };
 
-  // ============================================
-  // ❌ ELIMINAR
-  // ============================================
-  // // eliminarListaDB en DBContext.jsx (reemplazar la existente)
+  // eliminar
   const eliminarListaDB = async (id, nombreTabla, rpcName = null, options = {}) => {
-    // options = { onPopup: (msg) => void, onRefresh: () => void }
     const { onPopup, onRefresh } = options || {};
     try {
-      console.log("🗑️ Eliminando registro:", id);
-
+      if (id === undefined || id === null) throw new Error("ID indefinido al eliminar.");
       const { error } = await supabase.from(nombreTabla).delete().eq("id", id);
       if (error) throw error;
-
-      console.log("✅ Registro eliminado correctamente");
-
       // refrescar
       if (onRefresh) await onRefresh();
       else await listarDB(page, nombreTabla, "*", rpcName);
     } catch (error) {
       console.error("Error al eliminar:", error);
-
-      // si es FK (23503) avisamos con el callback onPopup si está definido
       if (error.code === "23503" || (error.message && error.message.includes("foreign key"))) {
         if (onPopup) {
           onPopup("No se puede eliminar porque este registro está siendo usado por otro elemento.");
         } else {
-          // fallback: el comportamiento anterior (no tocar textoErrorFormAbierto para forms)
           setTextoErrorFormAbierto(
             "No se puede eliminar este elemento porque está siendo usado por otro registro."
           );
@@ -136,41 +106,32 @@ export const DBProvider = ({ children }) => {
         }
         return;
       }
-
-      // otros errores
-      if (onPopup) {
-        onPopup("Ocurrió un error al eliminar. Revisa la consola.");
-      } else {
+      if (onPopup) onPopup("Ocurrió un error al eliminar. Revisa la consola.");
+      else {
         setTextoErrorFormAbierto("Ocurrió un error al eliminar.");
         setErrorFormAbierto(true);
       }
     }
   };
 
-  // ============================================
-  // ➕ AGREGAR
-  // ============================================
   const agregarListaDB = async (objeto, nombreTabla, rpcName = null) => {
     try {
       console.log("➕ Insertando en:", nombreTabla, objeto);
 
-      // Sanitizar: convertir strings vacíos en null
-      const limpio = Object.fromEntries(
-        Object.entries(objeto).map(([k, v]) => [k, v === "" ? null : v])
-      );
-
+      // Sanitizar correctamente sin tocar id
+      const datosPrincipales = {};
       const relacion = relacionesDB[nombreTabla];
-      const campoRelacion = relacion?.campoRelacion;
-
-      const datosPrincipales = { ...limpio };
       let valoresRelacionados = [];
 
-      if (campoRelacion && Array.isArray(limpio[campoRelacion])) {
-        valoresRelacionados = limpio[campoRelacion];
-        delete datosPrincipales[campoRelacion];
+      for (const [k, v] of Object.entries(objeto)) {
+        if (k === "id") continue; // ← CLAVE: nunca incluir id
+        if (relacion?.campoRelacion === k && Array.isArray(v)) {
+          valoresRelacionados = v;
+          continue;
+        }
+        datosPrincipales[k] = v === "" ? null : v;
       }
 
-      // Insertar registro principal
       const { data: inserted, error: insertError } = await supabase
         .from(nombreTabla)
         .insert([datosPrincipales])
@@ -181,67 +142,62 @@ export const DBProvider = ({ children }) => {
       const nuevo = inserted?.[0];
       console.log("✅ Registro creado:", nuevo);
 
-      // Insertar relaciones si existen
+      // Relaciones
       if (relacion && nuevo?.id && valoresRelacionados.length > 0) {
-        const relacionesAInsertar = valoresRelacionados.map((valorDestino) => ({
+        const filas = valoresRelacionados.map((vd) => ({
           [relacion.fkOrigen]: nuevo.id,
-          [relacion.fkDestino]: valorDestino,
+          [relacion.fkDestino]: vd,
         }));
-
-        const { error: relError } = await supabase
-          .from(relacion.tablaIntermedia)
-          .insert(relacionesAInsertar);
-
+        const { error: relError } = await supabase.from(relacion.tablaIntermedia).insert(filas);
         if (relError) throw relError;
-        console.log("🔗 Relaciones creadas:", relacionesAInsertar);
+        console.log("🔗 Relaciones creadas:", filas);
       }
 
       await listarDB(page, nombreTabla, "*", rpcName);
     } catch (error) {
       console.error("❌ Error al agregar (con relaciones):", error);
+      setErrorFormAbierto(true);
+      setTextoErrorFormAbierto("Error al agregar. Revisa la consola.");
     }
   };
-
-  // ============================================
-  // ✏️ EDITAR
-  // ============================================
-  // ============================================
-  // ✏️ EDITAR (actualizada)
-  // ============================================
+  // editarObjetoDB -> trae ids de tablas intermedias y abre form con arrays precargados
   const editarObjetoDB = async (c, nombreTabla) => {
     try {
-      const relacion = relacionesDB[nombreTabla];
-
-      // 🚨 Si no hay relación o el registro no tiene ID, abrimos el formulario sin buscar relaciones
-      if (!relacion || !c?.id) {
-        console.warn("⚠️ Sin relación o sin ID, abriendo objeto directamente:", c);
+      // normalizar id (varios posibles nombres)
+      const id = c.id ?? c.id_tipoproducto ?? c.id_producto ?? c.id_elemento;
+      if (!id) {
+        console.warn("Sin id, abriendo objeto tal cual:", c);
         setObjetoEditando(c);
         setModoEdicion(true);
         setFormAbierto(true);
         return;
       }
 
-      const objetoEdit = { ...c };
+      const relacion = relacionesDB[nombreTabla];
+      if (!relacion) {
+        setObjetoEditando({ ...c, id });
+        setModoEdicion(true);
+        setFormAbierto(true);
+        return;
+      }
 
-      // ✅ Traer IDs de atributos (propiedades)
-      const { data: relAtribs, error: errAtribs } = await supabase
+      // traer atributos (propiedades) desde la tabla intermedia
+      const { data: relRows, error: relError } = await supabase
         .from(relacion.tablaIntermedia)
         .select(relacion.fkDestino)
-        .eq(relacion.fkOrigen, c.id);
+        .eq(relacion.fkOrigen, id);
+      if (relError) throw relError;
 
-      if (errAtribs) throw errAtribs;
+      const idsAtrib = Array.isArray(relRows) ? relRows.map((r) => r[relacion.fkDestino]) : [];
 
-      objetoEdit[relacion.campoRelacion] = Array.isArray(relAtribs)
-        ? relAtribs.map((r) => r[relacion.fkDestino])
-        : [];
+      const objetoEdit = { ...c, id, [relacion.campoRelacion]: idsAtrib };
 
-      // ✅ Si tiene relación opcional (elementos), traer también
-      if (relacion.campoRelacionOpcionales) {
+      // si existen opcionales configurados, traerlos
+      if (relacion.tablaIntermediaOpcionales) {
         const { data: relOpc, error: errOpc } = await supabase
           .from(relacion.tablaIntermediaOpcionales)
           .select(relacion.fkDestinoOpcionales)
-          .eq(relacion.fkOrigen, c.id);
-
+          .eq(relacion.fkOrigenOpcionales, id);
         if (errOpc) throw errOpc;
 
         objetoEdit[relacion.campoRelacionOpcionales] = Array.isArray(relOpc)
@@ -250,70 +206,57 @@ export const DBProvider = ({ children }) => {
       }
 
       console.log("📝 Objeto preparado para edición:", objetoEdit);
-
-      // Abrimos el formulario ya con los arrays de IDs cargados
       setObjetoEditando(objetoEdit);
       setModoEdicion(true);
       setFormAbierto(true);
     } catch (err) {
-      console.error("❌ Error al preparar edición:", err);
-      // fallback para no romper el flujo
+      console.error("Error al preparar edición:", err);
       setObjetoEditando(c);
       setModoEdicion(true);
       setFormAbierto(true);
     }
   };
 
-  // ============================================
-  // 🔄 ACTUALIZAR
-  // ============================================
-
+  // actualizar (genérico para tablas sin RPC)
   const actualizarObjetoDB = async (objeto, nombreTabla, rpcName = null) => {
     try {
-      if (!objeto.id) {
-        throw new Error("El objeto no tiene ID definido para actualizar.");
-      }
+      const id = objeto.id ?? objeto.id_tipoproducto ?? objeto.id_elemento;
+      if (!id) throw new Error("El objeto no tiene ID definido para actualizar.");
 
       const relacion = relacionesDB[nombreTabla];
-      const campoRelacion = relacion?.campoRelacion;
 
-      // 1️⃣ Actualizar columnas simples (sin relaciones)
-      const datosLimpios = { ...objeto };
-      if (campoRelacion) delete datosLimpios[campoRelacion];
+      // Sanitizar solo campos válidos, sin id
+      const datosLimpios = {};
+      for (const [k, v] of Object.entries(objeto)) {
+        if (k === "id") continue;
+        if (relacion?.campoRelacion === k) continue;
+        datosLimpios[k] = v === "" ? null : v;
+      }
 
       const { error: updateError } = await supabase
         .from(nombreTabla)
         .update(datosLimpios)
-        .eq("id", objeto.id);
+        .eq("id", id);
 
       if (updateError) throw updateError;
 
-      // 2️⃣ Actualizar tabla intermedia si existe relación
-      if (relacion) {
-        const nuevosValores = objeto[campoRelacion] ?? [];
+      // Actualizar relaciones
+      if (relacion?.campoRelacion) {
+        const nuevosValores = objeto[relacion.campoRelacion] ?? [];
 
-        // Borrar las relaciones existentes
-        const { error: delError } = await supabase
-          .from(relacion.tablaIntermedia)
-          .delete()
-          .eq(relacion.fkOrigen, objeto.id);
+        await supabase.from(relacion.tablaIntermedia).delete().eq(relacion.fkOrigen, id);
 
-        if (delError) throw delError;
-
-        // Insertar las nuevas
         if (nuevosValores.length > 0) {
           const filas = nuevosValores.map((idRelacionado) => ({
-            [relacion.fkOrigen]: objeto.id,
+            [relacion.fkOrigen]: id,
             [relacion.fkDestino]: idRelacionado,
           }));
 
           const { error: insError } = await supabase.from(relacion.tablaIntermedia).insert(filas);
-
           if (insError) throw insError;
         }
       }
 
-      // 3️⃣ Refrescar la lista desde el RPC correcto
       await listarDB(page, nombreTabla, "*", rpcName);
 
       setFormAbierto(false);
@@ -321,28 +264,41 @@ export const DBProvider = ({ children }) => {
       setModoEdicion(false);
     } catch (err) {
       console.error("❌ Error al actualizar:", err);
+      setErrorFormAbierto(true);
+      setTextoErrorFormAbierto("Error al actualizar. Revisa la consola.");
     }
   };
-  // 🚀 Nuevo método para insertar/editar tipo de producto con relaciones
+
+  // actualizarTipoProducto -> llama al RPC que inserta/actualiza y maneja relaciones
   const actualizarTipoProducto = async (objeto, tabla) => {
     try {
-      const { id, nombre, atributos, opcionales } = objeto;
+      const id = objeto.id ?? objeto.id_tipoproducto ?? null;
+      const nombre = objeto.nombre ?? objeto.nombre_tipoproducto ?? null;
+      // Normaliza a number si vienen como strings
+      const atributos = Array.isArray(objeto.atributos)
+        ? objeto.atributos.map((x) => (x === null ? null : Number(x)))
+        : [];
+      const opcionales = Array.isArray(objeto.opcionales)
+        ? objeto.opcionales.map((x) => (x === null ? null : Number(x)))
+        : [];
 
       const { error } = await supabase.rpc("insertar_tiposproducto_con_relaciones", {
-        _id: id || null,
+        _id: id,
         _nombre: nombre,
-        _atributos: atributos || [],
-        _opcionales: opcionales || [],
+        _atributos: atributos,
+        _opcionales: opcionales,
       });
 
       if (error) throw error;
 
-      // Refrescamos la lista
       await listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+      setFormAbierto(false);
+      setObjetoEditando(null);
+      setModoEdicion(false);
     } catch (err) {
       console.error("Error en insertTipoProducto:", err);
       setErrorFormAbierto(true);
-      setTextoErrorFormAbierto("Error al guardar los cambios.");
+      setTextoErrorFormAbierto("Error al guardar los cambios. Revisa la consola.");
     }
   };
 
@@ -351,22 +307,15 @@ export const DBProvider = ({ children }) => {
     setShowPopup(true);
   };
 
-  // ============================================
-  // 📊 TRAER DATOS
-  // ============================================
   const traerDatosTabla = async (nombreTabla) => {
     const { data, error } = await supabase
       .from(nombreTabla)
       .select("*")
       .order("id", { ascending: true });
-
     if (error) throw error;
     return data;
   };
 
-  // ============================================
-  // 🔁 CONTEXTO
-  // ============================================
   return (
     <DBContext.Provider
       value={{

@@ -6,9 +6,9 @@ export default function SelectMultipleAtributos({ label, atributos = [], value =
     ? atributos.map((a) => ({ label: a.nombre, value: a.id }))
     : [];
 
-  // Normalizar value: devolver array de ids
+  // Normalizar value: devolver array de ids (number)
   const valoresNormalizados = Array.isArray(value)
-    ? value.map((v) => (typeof v === "object" ? v.id ?? v.value : v))
+    ? value.map((v) => (typeof v === "object" ? Number(v.id ?? v.value) : Number(v)))
     : [];
 
   return (
@@ -21,8 +21,8 @@ export default function SelectMultipleAtributos({ label, atributos = [], value =
         disableCloseOnSelect
         options={opciones}
         getOptionLabel={(option) => option.label || ""}
-        value={opciones.filter((opt) => valoresNormalizados.includes(opt.value))}
-        onChange={(e, newValue) => onChange(newValue.map((v) => v.value))}
+        value={opciones.filter((opt) => valoresNormalizados.includes(Number(opt.value)))}
+        onChange={(e, newValue) => onChange(newValue.map((v) => Number(v.value)))}
         renderTags={(selected, getTagProps) =>
           selected.map((option, index) => (
             <Chip
@@ -34,7 +34,7 @@ export default function SelectMultipleAtributos({ label, atributos = [], value =
           ))
         }
         renderInput={(params) => (
-          <TextField {...params} variant="outlined" placeholder="Selecciona atributos" />
+          <TextField {...params} variant="outlined" placeholder={`Selecciona ${label}`} />
         )}
         sx={{
           "& .MuiOutlinedInput-root": { backgroundColor: "white" },
