@@ -238,7 +238,7 @@ export const DBProvider = ({ children }) => {
         .update(datosLimpios)
         .eq("id", id);
 
-      if (updateError) throw updateError;
+      if (error) throw error;
 
       // Actualizar relaciones
       if (relacion?.campoRelacion) {
@@ -336,6 +336,7 @@ export const DBProvider = ({ children }) => {
         agregarListaDB,
         editarObjetoDB,
         actualizarObjetoDB,
+        actualizarObjeto,
         traerDatosTabla,
         setPage,
         setIsLoading,
@@ -346,7 +347,7 @@ export const DBProvider = ({ children }) => {
         setTextoErrorFormAbierto,
         setPopupMessage,
         handleShowPopup,
-        actualizarTipoProducto,
+        actualizarAtributosRelacionados,
       }}
     >
       {children}
