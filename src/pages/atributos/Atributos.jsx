@@ -1,3 +1,4 @@
+// src/pages/atributos/Atributos.jsx
 import React, { useEffect } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
@@ -10,6 +11,7 @@ import ErrorPopup from "../../components/common/ErrorPopup";
 const Atributos = () => {
   const pageSize = 10;
   const tabla = "propiedades";
+
   const {
     lista,
     isLoading,
@@ -27,10 +29,10 @@ const Atributos = () => {
     textoErrorFormAbierto,
     setTextoErrorFormAbierto,
     listarDB,
-    eliminarListaDB,
     agregarListaDB,
     editarObjetoDB,
     actualizarObjeto,
+    eliminarListaDB,
     popupMessage,
     showPopup,
     setShowPopup,
@@ -44,7 +46,6 @@ const Atributos = () => {
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  // Transformar form a payload para la DB
   const castearFormAtributos = (formData) => {
     const rawNombre = (formData.nombre || "").trim();
     const rawValores = (formData.valores_posibles || "").trim();
@@ -59,16 +60,12 @@ const Atributos = () => {
         .filter((v) => v !== "");
     }
 
-    // Si estamos editando, devolvemos id para actualización; si es creación, omitimos id (DB genera)
     const payload = {
       nombre: rawNombre,
       valores_posibles: valoresArray || null,
     };
 
-    if (objetoEditando && objetoEditando.id) {
-      // para actualizar enviamos id por separado (Form y actualizarObjetoDB usan objeto.id)
-      payload.id = objetoEditando.id;
-    }
+    if (objetoEditando?.id) payload.id = objetoEditando.id;
 
     return payload;
   };
@@ -102,7 +99,9 @@ const Atributos = () => {
             })(),
           },
         ]}
-        onSubmit={modoEdicion ? actualizarObjeto : agregarListaDB}
+        onSubmit={(payload) =>
+          modoEdicion ? actualizarObjeto(payload, tabla) : agregarListaDB(payload, tabla)
+        }
         onClose={() => {
           setFormAbierto(false);
           setObjetoEditando(null);
@@ -172,11 +171,10 @@ const Atributos = () => {
                           <FaEdit
                             size={19}
                             color="black"
-                            onClick={() => {
-                              editarObjetoDB(c, tabla);
-                            }}
+                            onClick={() => editarObjetoDB(c, tabla)}
                           />
                         </td>
+
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
@@ -223,4 +221,5 @@ const Atributos = () => {
     </div>
   );
 };
+
 export default Atributos;

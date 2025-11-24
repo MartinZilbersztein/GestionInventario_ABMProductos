@@ -78,11 +78,7 @@ const Opcionales = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.propiedades)
-              ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
-              : Array.isArray(objetoEditando?.atributos)
-              ? objetoEditando.atributos
-              : [],
+            defaultValue: Array.isArray(objetoEditando?.atributos) ? objetoEditando.atributos : [],
           },
           {
             name: "precio",
@@ -149,7 +145,7 @@ const Opcionales = () => {
                         <td>
                           {Array.isArray(c.propiedades) && c.propiedades.length > 0
                             ? c.propiedades.map((a) => a.nombre).join(", ")
-                            : "Personalizado"}
+                            : "-"}
                         </td>
                         <td>${c.precio ?? "-"}</td>
                         <td className="col-editar">
