@@ -18,6 +18,45 @@ export const DBProvider = ({ children }) => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
 
+
+// ---------------------------------------------------------------------
+// ACTUALIZAR OBJETO (GENÉRICO, SIN RELACIONES)
+// ---------------------------------------------------------------------
+const actualizarObjeto = async (formValues, tabla) => {
+  try {
+    setIsLoading(true);
+
+    if (!objetoEditando?.id) {
+      throw new Error("No hay un objeto seleccionado para editar.");
+    }
+
+    // 🚫 Evitar enviar el ID al update
+    const { id, ...valoresSinId } = formValues;
+    const { error } = await supabase
+      .from(tabla)
+      .update(valoresSinId)   // <-- acá solo van los campos editables
+      .eq("id", objetoEditando.id);
+
+    if (error) throw error;
+
+    setFormAbierto(false);
+    setObjetoEditando(null);
+    setModoEdicion(false);
+
+    await listarDB(page, tabla);
+
+  } catch (e) {
+    console.error("Error actualizarObjeto:", e);
+    setTextoErrorFormAbierto(e.message);
+    setErrorFormAbierto(true);
+  } finally {
+    setIsLoading(false);
+  }
+};
+
+
+
+
   // ---------------------------------------------------------------------
   // LISTAR
   // ---------------------------------------------------------------------
@@ -46,7 +85,9 @@ export const DBProvider = ({ children }) => {
       const { data, error, count } = await supabase
         .from(tabla)
         .select("*", { count: "exact" })
+        .order("nombre",{ascending:true})
         .range(from, to);
+        
 
       if (error) throw error;
 
@@ -198,6 +239,7 @@ export const DBProvider = ({ children }) => {
         listarDB,
         agregarListaDB,
         actualizarObjetoDB,
+        actualizarObjeto,
         eliminarListaDB,
         editarObjetoDB,
 
