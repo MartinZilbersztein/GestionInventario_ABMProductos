@@ -160,7 +160,7 @@ const Atributos = () => {
                                 v = JSON.parse(v);
                               } catch {}
                             }
-                            if (!Array.isArray(v) || v.length === 0) return "Personalizado";
+                            if (!Array.isArray(v) || v.length === 0) return "No se han podido cargar";
                             return v
                               .map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase())
                               .join(", ");

@@ -129,7 +129,17 @@ const actualizarObjeto = async (formValues, tabla) => {
         if (error) throw error;
 
         setFormAbierto(false);
-        listarDB(1, tabla, null, "traerelementosconatributos");
+        listarDB(page, tabla, null, "traerelementosconatributos");
+        return;
+      }
+      else if (tabla === "propiedades"){
+        let {nombre, valores_posibles} = formValues
+        if (!valores_posibles) valores_posibles = 'Personalizado' 
+        const datosInsertar = {nombre, valores_posibles}
+        const {error} = await supabase.from(tabla).insert(datosInsertar);
+        if (error) throw error;
+        setFormAbierto(false);
+        listarDB(page,tabla)
         return;
       }
 
