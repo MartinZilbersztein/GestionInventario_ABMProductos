@@ -16,20 +16,35 @@ const Form = ({
   setTextoErrorFormAbierto,
   rpcName = null,
 }) => {
-  // build initial values from fields + objetoEditando
+  // =====================================================
+  // 🔥 Construir valores iniciales del formulario
+  // =====================================================
   const buildInitial = () => {
     const initial = {};
+
     fields.forEach((f) => {
+      let valor;
+
+      // valor proveniente de objetoEditando
       if (
         objetoEditando &&
         objetoEditando[f.name] !== undefined &&
         objetoEditando[f.name] !== null
       ) {
-        initial[f.name] = objetoEditando[f.name];
+        valor = objetoEditando[f.name];
       } else {
-        initial[f.name] = f.defaultValue !== undefined ? f.defaultValue : "";
+        // valor por defecto
+        valor = f.defaultValue !== undefined ? f.defaultValue : "";
       }
+
+      // 🔥 Si viene un array de objetos [{id, nombre}] → convertir a [id, id]
+      if (Array.isArray(valor) && valor.length > 0 && typeof valor[0] === "object") {
+        valor = valor.map((v) => Number(v.id));
+      }
+
+      initial[f.name] = valor;
     });
+
     return initial;
   };
 
@@ -37,33 +52,50 @@ const Form = ({
   const [hayCambios, setHayCambios] = useState(false);
   const [idEditando, setIdEditando] = useState(null);
 
+  // =====================================================
+  // Cuando se abre el form o cambia el objeto a editar
+  // =====================================================
   useEffect(() => {
     setIdEditando(
       objetoEditando
         ? objetoEditando.id ?? objetoEditando.id_tipoproducto ?? objetoEditando.id_elemento ?? null
         : null
     );
+
     setFormValues(buildInitial());
     setHayCambios(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, objetoEditando, fields]);
 
+  // =====================================================
+  // Detectar cambios reales en el form
+  // =====================================================
   useEffect(() => {
     const changed = fields.some((f) => {
-      const init =
+      let init =
         objetoEditando && objetoEditando[f.name] !== undefined && objetoEditando[f.name] !== null
           ? objetoEditando[f.name]
           : f.defaultValue !== undefined
           ? f.defaultValue
           : "";
+
+      // normalizar también aquí para comparar correctamente
+      if (Array.isArray(init) && init.length > 0 && typeof init[0] === "object") {
+        init = init.map((v) => Number(v.id));
+      }
+
       return JSON.stringify(init) !== JSON.stringify(formValues[f.name]);
     });
+
     setHayCambios(changed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formValues]);
 
   if (!isOpen) return null;
 
+  // =====================================================
+  // Manejadores
+  // =====================================================
   const handleChange = (name, value) => {
     setFormValues((prev) => ({ ...prev, [name]: value }));
   };
@@ -71,7 +103,7 @@ const Form = ({
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    // validations
+    // Validaciones
     for (const f of fields) {
       if (f.required) {
         const val = formValues[f.name];
@@ -80,6 +112,7 @@ const Form = ({
           val === null ||
           (typeof val === "string" && val.trim() === "") ||
           (Array.isArray(val) && val.length === 0);
+
         if (empty) {
           setErrorFormAbierto(true);
           setTextoErrorFormAbierto &&
@@ -92,17 +125,17 @@ const Form = ({
     let payload = { ...formValues };
     if (idEditando) payload.id = idEditando;
 
-    // eliminar id:null para no romper inserts con not-null PK
+    // evitar enviar id:null
     if (payload.id === null) delete payload.id;
 
-    // transform before submit if needed
+    // transformación previa
     if (preSubmit) {
       const transformed = preSubmit(payload);
       if (!transformed) return;
       payload = transformed;
     }
 
-    // call submit
+    // submit final
     if (rpcName) {
       await onSubmit(payload, nombreTabla, rpcName);
     } else {
@@ -114,6 +147,9 @@ const Form = ({
     setTextoErrorFormAbierto && setTextoErrorFormAbierto("");
   };
 
+  // =====================================================
+  // Render
+  // =====================================================
   return (
     <div className="modal-overlay">
       <div className="modal">
@@ -135,6 +171,7 @@ const Form = ({
               )}
 
               {field.customRender ? (
+                // 🔥 customRender recibe value ya normalizado
                 field.customRender({
                   value: formValues[field.name],
                   onChange: (val) => handleChange(field.name, val),

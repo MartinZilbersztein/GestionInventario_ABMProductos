@@ -18,44 +18,39 @@ export const DBProvider = ({ children }) => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
 
+  // ---------------------------------------------------------------------
+  // ACTUALIZAR OBJETO (GENÉRICO, SIN RELACIONES)
+  // ---------------------------------------------------------------------
+  const actualizarObjeto = async (formValues, tabla) => {
+    try {
+      setIsLoading(true);
 
-// ---------------------------------------------------------------------
-// ACTUALIZAR OBJETO (GENÉRICO, SIN RELACIONES)
-// ---------------------------------------------------------------------
-const actualizarObjeto = async (formValues, tabla) => {
-  try {
-    setIsLoading(true);
+      if (!objetoEditando?.id) {
+        throw new Error("No hay un objeto seleccionado para editar.");
+      }
 
-    if (!objetoEditando?.id) {
-      throw new Error("No hay un objeto seleccionado para editar.");
+      // 🚫 Evitar enviar el ID al update
+      const { id, ...valoresSinId } = formValues;
+      const { error } = await supabase
+        .from(tabla)
+        .update(valoresSinId) // <-- acá solo van los campos editables
+        .eq("id", objetoEditando.id);
+
+      if (error) throw error;
+
+      setFormAbierto(false);
+      setObjetoEditando(null);
+      setModoEdicion(false);
+
+      await listarDB(page, tabla);
+    } catch (e) {
+      console.error("Error actualizarObjeto:", e);
+      setTextoErrorFormAbierto(e.message);
+      setErrorFormAbierto(true);
+    } finally {
+      setIsLoading(false);
     }
-
-    // 🚫 Evitar enviar el ID al update
-    const { id, ...valoresSinId } = formValues;
-    const { error } = await supabase
-      .from(tabla)
-      .update(valoresSinId)   // <-- acá solo van los campos editables
-      .eq("id", objetoEditando.id);
-
-    if (error) throw error;
-
-    setFormAbierto(false);
-    setObjetoEditando(null);
-    setModoEdicion(false);
-
-    await listarDB(page, tabla);
-
-  } catch (e) {
-    console.error("Error actualizarObjeto:", e);
-    setTextoErrorFormAbierto(e.message);
-    setErrorFormAbierto(true);
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-
-
+  };
 
   // ---------------------------------------------------------------------
   // LISTAR
@@ -64,7 +59,7 @@ const actualizarObjeto = async (formValues, tabla) => {
     try {
       setIsLoading(true);
 
-      // --- Si usa RPC (caso OPCIONALES)
+      // 🚀 Si usa RPC (tablas complejas)
       if (rpcName) {
         const { data, error } = await supabase.rpc(rpcName, {
           p_page: pagina,
@@ -73,21 +68,21 @@ const actualizarObjeto = async (formValues, tabla) => {
 
         if (error) throw error;
 
-        setLista(data?.items || []);
-        setTotalCount(data?.total || 0);
+        setLista(data.items || []);
+        console.log(data.items);
+        setTotalCount(data.total || 0);
         return;
       }
 
-      // --- Normal sin RPC
+      // 🚀 Listado simple (tablas normales)
       const from = (pagina - 1) * pageSize;
       const to = from + pageSize - 1;
 
       const { data, error, count } = await supabase
         .from(tabla)
         .select("*", { count: "exact" })
-        .order("nombre",{ascending:true})
+        .order("nombre", { ascending: true })
         .range(from, to);
-        
 
       if (error) throw error;
 
@@ -131,15 +126,14 @@ const actualizarObjeto = async (formValues, tabla) => {
         setFormAbierto(false);
         listarDB(page, tabla, null, "traerelementosconatributos");
         return;
-      }
-      else if (tabla === "propiedades"){
-        let {nombre, valores_posibles} = formValues
-        if (!valores_posibles) valores_posibles = 'Personalizado' 
-        const datosInsertar = {nombre, valores_posibles}
-        const {error} = await supabase.from(tabla).insert(datosInsertar);
+      } else if (tabla === "propiedades") {
+        let { nombre, valores_posibles } = formValues;
+        if (!valores_posibles) valores_posibles = "Personalizado";
+        const datosInsertar = { nombre, valores_posibles };
+        const { error } = await supabase.from(tabla).insert(datosInsertar);
         if (error) throw error;
         setFormAbierto(false);
-        listarDB(page,tabla)
+        listarDB(page, tabla);
         return;
       }
 
