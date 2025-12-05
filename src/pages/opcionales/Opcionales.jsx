@@ -78,7 +78,9 @@ const Opcionales = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.atributos) ? objetoEditando.atributos : [],
+            defaultValue: Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) => p.id) // 👈 IMPORTANTE
+              : [],
           },
           {
             name: "precio",

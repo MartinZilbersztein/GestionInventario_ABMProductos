@@ -1,5 +1,4 @@
-// Categorias.jsd
-import React, { useEffect, useState } from "react";
+// Categoriadiimport React, { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
@@ -8,6 +7,7 @@ import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
 import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
 import ErrorPopup from "../../components/common/ErrorPopup";
+import { useEffect, useState } from "react";
 
 const Categorias = () => {
   const pageSize = 10;
@@ -39,6 +39,7 @@ const Categorias = () => {
     actualizarTipoProducto,
   } = useDB();
 
+  // cargar selects de apoyo (atributos / opcionales)
   useEffect(() => {
     const cargar = async () => {
       const datosA = await traerDatosTabla("propiedades");
@@ -47,16 +48,17 @@ const Categorias = () => {
       setOpcionales(Array.isArray(datosO) ? datosO : []);
     };
     cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // listar usando RPC que devuelve items + total
   useEffect(() => {
-    listarDB(page, tabla, null, "listar_tiposproducto_con_elementos");
+    listarDB(page, null, null, "listar_tiposproducto_con_elementos");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  // normalizar id para eliminar (evita undefined)
   const getIdFromRow = (c) => c?.id ?? c?.id_tipoproducto ?? c?.id_tipo ?? null;
 
   return (
@@ -106,7 +108,10 @@ const Categorias = () => {
               : [],
           },
         ]}
-        onSubmit={actualizarTipoProducto}
+        onSubmit={(payload) => {
+          // payload expected to be { nombre, atributos: [...], opcionales: [...], id? }
+          actualizarTipoProducto(payload);
+        }}
         onClose={() => {
           setFormAbierto(false);
           setObjetoEditando(null);

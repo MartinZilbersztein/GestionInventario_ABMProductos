@@ -29,12 +29,8 @@ export const DBProvider = ({ children }) => {
         throw new Error("No hay un objeto seleccionado para editar.");
       }
 
-      // 🚫 Evitar enviar el ID al update
       const { id, ...valoresSinId } = formValues;
-      const { error } = await supabase
-        .from(tabla)
-        .update(valoresSinId) // <-- acá solo van los campos editables
-        .eq("id", objetoEditando.id);
+      const { error } = await supabase.from(tabla).update(valoresSinId).eq("id", objetoEditando.id);
 
       if (error) throw error;
 
@@ -53,13 +49,13 @@ export const DBProvider = ({ children }) => {
   };
 
   // ---------------------------------------------------------------------
-  // LISTAR
+  // LISTAR (GENÉRICO, SOPORTA RPCs QUE RETORNAN VARIOS FORMATOS)
   // ---------------------------------------------------------------------
   const listarDB = async (pagina, tabla, filtro = null, rpcName = null) => {
     try {
       setIsLoading(true);
 
-      // 🚀 Si usa RPC (tablas complejas)
+      // Si usamos RPC (tablas "complejas")
       if (rpcName) {
         const { data, error } = await supabase.rpc(rpcName, {
           p_page: pagina,
@@ -68,13 +64,57 @@ export const DBProvider = ({ children }) => {
 
         if (error) throw error;
 
-        setLista(data.items || []);
-        console.log(data.items);
-        setTotalCount(data.total || 0);
+        // Manejar distintos formatos que pueda devolver el RPC:
+        // 1) objeto { items: [...], total: N }
+        // 2) array [{ <rpcName>: [...] }] (alguna configuracion vieja)
+        // 3) array plano de registros
+        let items = [];
+        let total = 0;
+
+        if (data == null) {
+          items = [];
+          total = 0;
+        } else if (Array.isArray(data)) {
+          // Caso: data = [{ traerelementosconatributos: [...] }] o data = [rows...]
+          if (data.length === 1 && typeof data[0] === "object") {
+            const first = data[0];
+            // si el primer objeto tiene la clave rpcName (PostgREST a veces lo devuelve así)
+            if (first[rpcName] && Array.isArray(first[rpcName])) {
+              items = first[rpcName];
+              total = items.length;
+            } else if (first.items && Array.isArray(first.items)) {
+              items = first.items;
+              total = first.total || items.length;
+            } else {
+              // Asumimos array plano de registros
+              items = data;
+              total = data.length;
+            }
+          } else {
+            items = data;
+            total = data.length;
+          }
+        } else if (typeof data === "object") {
+          // data puede ser { items: [...], total: N } o similar
+          if (data.items && Array.isArray(data.items)) {
+            items = data.items;
+            total = data.total || items.length;
+          } else {
+            // data es un objeto simple -> convertir a array si corresponde
+            items = Array.isArray(data) ? data : [data];
+            total = items.length;
+          }
+        } else {
+          items = [];
+          total = 0;
+        }
+
+        setLista(items);
+        setTotalCount(total);
         return;
       }
 
-      // 🚀 Listado simple (tablas normales)
+      // Listado normal (tablas simples)
       const from = (pagina - 1) * pageSize;
       const to = from + pageSize - 1;
 
@@ -116,9 +156,9 @@ export const DBProvider = ({ children }) => {
         const { nombre, precio, atributos } = formValues;
 
         const { error } = await supabase.rpc("insertar_opcional", {
-          nombre_param: nombre,
-          precio_param: precio ? Number(precio) : null,
-          atributos_param: atributos || [],
+          p_nombre: nombre,
+          p_precio: precio ? Number(precio) : null,
+          p_atributos: atributos || [],
         });
 
         if (error) throw error;
@@ -153,7 +193,7 @@ export const DBProvider = ({ children }) => {
   };
 
   // ---------------------------------------------------------------------
-  // ACTUALIZAR
+  // ACTUALIZAR (COMPLEX) - elementos (opcionales) y tablas simples
   // ---------------------------------------------------------------------
   const actualizarObjetoDB = async (formValues, tabla) => {
     try {
@@ -195,6 +235,93 @@ export const DBProvider = ({ children }) => {
   };
 
   // ---------------------------------------------------------------------
+  // ACTUALIZAR TIPO DE PRODUCTO (INSERT / UPDATE + RELACIONES)
+  // ---------------------------------------------------------------------
+  const actualizarTipoProducto = async (
+    payload /* { id?, nombre, atributos:[], opcionales:[] } */
+  ) => {
+    try {
+      setIsLoading(true);
+
+      const { id: payloadId, nombre, atributos = [], opcionales = [] } = payload || {};
+
+      // 1) Si payloadId existe -> update tiposproducto, si no -> insert y obtener id
+      let tipoId = payloadId || null;
+
+      if (!tipoId) {
+        // Insertar nuevo
+        const { data: insertData, error: insertError } = await supabase
+          .from("tiposproducto")
+          .insert({ nombre })
+          .select("id")
+          .single();
+
+        if (insertError) throw insertError;
+        tipoId = insertData.id;
+      } else {
+        // Actualizar nombre
+        const { error: updErr } = await supabase
+          .from("tiposproducto")
+          .update({ nombre })
+          .eq("id", tipoId);
+
+        if (updErr) throw updErr;
+      }
+
+      // 2) Actualizar relaciones: tiposproductoxpropiedades
+      const { error: delPropError } = await supabase
+        .from("tiposproductoxpropiedades")
+        .delete()
+        .eq("id_tipoproducto", tipoId);
+
+      if (delPropError) throw delPropError;
+
+      if (Array.isArray(atributos) && atributos.length > 0) {
+        const filasProp = atributos.map((idProp) => ({
+          id_tipoproducto: tipoId,
+          id_propiedad: idProp,
+        }));
+        const { error: insPropError } = await supabase
+          .from("tiposproductoxpropiedades")
+          .insert(filasProp);
+        if (insPropError) throw insPropError;
+      }
+
+      // 3) Actualizar relaciones: tiposproductoxelementos
+      const { error: delElemError } = await supabase
+        .from("tiposproductoxelementos")
+        .delete()
+        .eq("id_tipoproducto", tipoId);
+
+      if (delElemError) throw delElemError;
+
+      if (Array.isArray(opcionales) && opcionales.length > 0) {
+        const filasElem = opcionales.map((idElem) => ({
+          id_tipoproducto: tipoId,
+          id_elemento: idElem,
+        }));
+        const { error: insElemError } = await supabase
+          .from("tiposproductoxelementos")
+          .insert(filasElem);
+        if (insElemError) throw insElemError;
+      }
+
+      // 4) Refrescar listado (usar RPC ya que la tabla de tiposproducto se lista con relaciones)
+      listarDB(page, null, null, "listar_tiposproducto_con_elementos");
+
+      setFormAbierto(false);
+      setObjetoEditando(null);
+      setModoEdicion(false);
+    } catch (e) {
+      console.error("Error actualizarTipoProducto:", e);
+      setTextoErrorFormAbierto(e.message || String(e));
+      setErrorFormAbierto(true);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // ---------------------------------------------------------------------
   // ELIMINAR
   // ---------------------------------------------------------------------
   const eliminarListaDB = async (id, tabla, rpcName = null) => {
@@ -209,11 +336,13 @@ export const DBProvider = ({ children }) => {
   };
 
   // ---------------------------------------------------------------------
-  // TRAER TABLA COMPLETA
-  // (para atributos)
+  // TRAER TABLA COMPLETA (para selects)
   // ---------------------------------------------------------------------
   const traerDatosTabla = async (tabla) => {
-    const { data, error } = await supabase.from(tabla).select("*");
+    const { data, error } = await supabase
+      .from(tabla)
+      .select("*")
+      .order("nombre", { ascending: true });
     if (error) {
       console.error(error);
       return [];
@@ -244,6 +373,7 @@ export const DBProvider = ({ children }) => {
         agregarListaDB,
         actualizarObjetoDB,
         actualizarObjeto,
+        actualizarTipoProducto,
         eliminarListaDB,
         editarObjetoDB,
 
