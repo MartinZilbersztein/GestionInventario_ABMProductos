@@ -1,14 +1,16 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
+import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
 
 const Productos = () => {
   const pageSize = 10;
   const tabla = "productos";
+  const [tiposproducto, setTiposProducto] = useState();
   const {
     lista,
     isLoading,
@@ -28,10 +30,17 @@ const Productos = () => {
     agregarListaDB,
     editarObjetoDB,
     actualizarObjetoDB,
+    traerDatosTabla,
   } = useDB();
 
   useEffect(() => {
     listarDB(page, tabla, null, null, "codigo");
+    const cargarTipos = async () => {
+      const data = await traerDatosTabla("tiposproducto");
+      setTiposProducto(data);
+    };
+    cargarTipos();
+    console.log(tiposproducto);
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -47,6 +56,24 @@ const Productos = () => {
             label: "Código",
             required: true,
             defaultValue: objetoEditando?.codigo || "",
+          },
+          {
+            name: "Tipo",
+            label: "Tipo",
+            required: true,
+            customRender: ({ value, onChange }) => (
+              <SelectSingleAtributo
+                label="Tipo"
+                atributos={tiposproducto ?? []}
+                value={value ?? null}
+                onChange={onChange}
+              />
+            ),
+            defaultValue: objetoEditando?.atributo
+              ? typeof objetoEditando.atributo === "object"
+                ? objetoEditando.atributo.id
+                : objetoEditando.atributo
+              : null,
           },
           {
             name: "nombre",
