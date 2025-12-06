@@ -34,13 +34,13 @@ const Productos = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(page, tabla, null, null, "codigo");
+    listarDB(page, null, null, "listar_productos_con_tipo");
     const cargarTipos = async () => {
       const data = await traerDatosTabla("tiposproducto");
       setTiposProducto(data);
     };
     cargarTipos();
-    console.log(tiposproducto);
+    console.log(lista);
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -58,7 +58,7 @@ const Productos = () => {
             defaultValue: objetoEditando?.codigo || "",
           },
           {
-            name: "Tipo",
+            name: "id_tipo",
             label: "Tipo",
             required: true,
             customRender: ({ value, onChange }) => (
@@ -69,12 +69,9 @@ const Productos = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: objetoEditando?.atributo
-              ? typeof objetoEditando.atributo === "object"
-                ? objetoEditando.atributo.id
-                : objetoEditando.atributo
-              : null,
+            defaultValue: objetoEditando?.id_tipo ?? null,
           },
+
           {
             name: "nombre",
             label: "Nombre",
@@ -132,6 +129,7 @@ const Productos = () => {
                   <thead>
                     <tr>
                       <th>Código</th>
+                      <th>Tipo</th>
                       <th>Nombre</th>
                       <th>Descripción</th>
                       <th>Precio</th>
@@ -143,6 +141,7 @@ const Productos = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.codigo}</td>
+                        <td>{c.tipo_nombre}</td>
                         <td>{c.nombre}</td>
                         <td>
                           {c.descripcion

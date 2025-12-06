@@ -181,6 +181,7 @@ export const DBProvider = ({ children }) => {
       const { error } = await supabase.from(tabla).insert(formValues);
       if (error) throw error;
 
+      if (tabla === "productos") listarDB(page, null, null, "listarproductoscontipo");
       setFormAbierto(false);
       listarDB(page, tabla);
     } catch (e) {

@@ -56,16 +56,25 @@ const Form = ({
   // Cuando se abre el form o cambia el objeto a editar
   // =====================================================
   useEffect(() => {
+    // Solo reconstruir si el form se abre O cambia el objeto a editar
+    if (!isOpen) return;
+
     setIdEditando(
       objetoEditando
         ? objetoEditando.id ?? objetoEditando.id_tipoproducto ?? objetoEditando.id_elemento ?? null
         : null
     );
 
-    setFormValues(buildInitial());
+    // 🔥 Esto evita que un error required resetee todo
+    setFormValues((prev) => {
+      const nuevos = buildInitial();
+      const esNuevoObjeto = JSON.stringify(nuevos) !== JSON.stringify(prev); // detectar cambio real
+
+      return esNuevoObjeto ? nuevos : prev;
+    });
+
     setHayCambios(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, objetoEditando, fields]);
+  }, [isOpen, objetoEditando]);
 
   // =====================================================
   // Detectar cambios reales en el form
