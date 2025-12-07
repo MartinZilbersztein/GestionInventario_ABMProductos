@@ -12,6 +12,12 @@ const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
   const [atributos, setAtributos] = useState([]);
+  const [formValues, setFormValues] = useState({
+    nombre: "",
+    sinAtributos: false,
+    atributos: [],
+    precio: "",
+  });
 
   const {
     lista,
@@ -50,6 +56,12 @@ const Opcionales = () => {
     listarDB(page, tabla, null, "traerelementosconatributos");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
+  useEffect(() => {
+    if (formValues?.sinAtributos) {
+      // Limpia atributo si marcan "sin atributos"
+      setFormValues((prev) => ({ ...prev, atributos: [] }));
+    }
+  }, [formValues?.sinAtributos]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -68,6 +80,12 @@ const Opcionales = () => {
             defaultValue: objetoEditando?.nombre || "",
           },
           {
+            name: "sinAtributos",
+            label: "Sin Atributos",
+            required: false,
+            type: "checkbox",
+          },
+          {
             name: "atributos",
             label: "Atributos",
             customRender: ({ value, onChange }) => (
@@ -75,12 +93,10 @@ const Opcionales = () => {
                 label="Atributos"
                 atributos={atributos}
                 value={value || []}
-                onChange={onChange}
+                disabled={formValues.sinAtributos} //  👈 agregado
+                onChange={(vals) => !formValues.sinAtributos && onChange(vals)}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.propiedades)
-              ? objetoEditando.propiedades.map((p) => p.id) // 👈 IMPORTANTE
-              : [],
           },
           {
             name: "precio",
@@ -105,6 +121,8 @@ const Opcionales = () => {
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
         rpcName={"traerelementosconatributos"}
+        formValues={formValues} // <-- AGREGAR
+        setFormValues={setFormValues} // <-- AGREGAR
       />
 
       {errorFormAbierto && (

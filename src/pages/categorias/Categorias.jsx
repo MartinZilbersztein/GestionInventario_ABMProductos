@@ -1,5 +1,4 @@
-// Categoriadiimport React, { useEffect, useState } from "react";
-import "../clientes/Clientes.css";
+// Categoriadiimport React, { useEffect, useStimport "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
@@ -39,22 +38,21 @@ const Categorias = () => {
     actualizarTipoProducto,
   } = useDB();
 
-  // cargar selects de apoyo (atributos / opcionales)
+  // cargar selects de propiedades y elementos
   useEffect(() => {
     const cargar = async () => {
       const datosA = await traerDatosTabla("propiedades");
       const datosO = await traerDatosTabla("elementos");
+
       setAtributos(Array.isArray(datosA) ? datosA : []);
       setOpcionales(Array.isArray(datosO) ? datosO : []);
     };
     cargar();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // listar usando RPC que devuelve items + total
+  // listar categorías usando RPC
   useEffect(() => {
     listarDB(page, null, null, "listar_tiposproducto_con_elementos");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -73,6 +71,8 @@ const Categorias = () => {
             required: true,
             defaultValue: objetoEditando?.nombre || objetoEditando?.nombre_tipoproducto || "",
           },
+
+          // ---------- ATRIBUTOS ----------
           {
             name: "atributos",
             label: "Atributos",
@@ -84,12 +84,14 @@ const Categorias = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.atributos)
-              ? objetoEditando.atributos
-              : Array.isArray(objetoEditando?.propiedades)
-              ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
+
+            // ← FIX: convertimos objetos a IDs
+            defaultValue: Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) => p.id_propiedad || p.id)
               : [],
           },
+
+          // ---------- OPCIONALES ----------
           {
             name: "opcionales",
             label: "Opcionales",
@@ -101,15 +103,12 @@ const Categorias = () => {
                 onChange={onChange}
               />
             ),
-            defaultValue: Array.isArray(objetoEditando?.opcionales)
-              ? objetoEditando.opcionales
-              : Array.isArray(objetoEditando?.elementos)
+            defaultValue: Array.isArray(objetoEditando?.elementos)
               ? objetoEditando.elementos.map((e) => (typeof e === "object" ? e.id : e))
               : [],
           },
         ]}
         onSubmit={(payload) => {
-          // payload expected to be { nombre, atributos: [...], opcionales: [...], id? }
           actualizarTipoProducto(payload);
         }}
         onClose={() => {
@@ -133,9 +132,11 @@ const Categorias = () => {
       )}
 
       <Sidebar />
+
       <main className="app-main">
         <Header title="Categorías" />
         <div className="color-line-clientes"></div>
+
         <section className="clientes-section">
           <div className="clientes-container">
             <div className="clientes-header">
@@ -143,6 +144,7 @@ const Categorias = () => {
                 <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
                   Añadir categoría
                 </button>
+
                 <button className="btn btn-secondary">Filtros</button>
               </div>
             </div>
@@ -161,41 +163,58 @@ const Categorias = () => {
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
                   </thead>
+
                   <tbody>
                     {lista.map((c, i) => (
                       <tr key={i}>
-                        <td>{c.nombre ?? c.nombre_tipoproducto}</td>
+                        <td>{c.nombre}</td>
+
                         <td>
                           {Array.isArray(c.propiedades) && c.propiedades.length > 0
                             ? c.propiedades
                                 .map((p) =>
-                                  p.nombre
-                                    ? p.nombre.charAt(0).toUpperCase() + p.nombre.slice(1)
-                                    : ""
+                                  p.nombre ? p.nombre[0].toUpperCase() + p.nombre.slice(1) : ""
                                 )
                                 .join(", ")
                             : "-"}
                         </td>
+
                         <td>
                           {Array.isArray(c.elementos) && c.elementos.length > 0
                             ? c.elementos
                                 .map((e) =>
                                   typeof e === "string"
-                                    ? e.charAt(0).toUpperCase() + e.slice(1)
+                                    ? e[0].toUpperCase() + e.slice(1)
                                     : e.nombre
-                                    ? e.nombre.charAt(0).toUpperCase() + e.nombre.slice(1)
+                                    ? e.nombre[0].toUpperCase() + e.nombre.slice(1)
                                     : ""
                                 )
                                 .join(", ")
                             : "-"}
                         </td>
+
                         <td className="col-editar">
                           <FaEdit
                             size={19}
                             color="black"
-                            onClick={() => editarObjetoDB(c, tabla)}
+                            onClick={() => {
+                              const normalizado = {
+                                ...c,
+
+                                atributos: Array.isArray(c.propiedades)
+                                  ? c.propiedades.map((p) => p.id_propiedad || p.id)
+                                  : [],
+
+                                opcionales: Array.isArray(c.elementos)
+                                  ? c.elementos.map((e) => (typeof e === "object" ? e.id : e))
+                                  : [],
+                              };
+
+                              editarObjetoDB(normalizado, tabla);
+                            }}
                           />
                         </td>
+
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}

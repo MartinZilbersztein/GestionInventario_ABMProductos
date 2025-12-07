@@ -209,6 +209,16 @@ const Form = ({
                     </option>
                   ))}
                 </select>
+              ) : field.type === "checkbox" ? (
+                <label className="checkbox-label">
+                  <input
+                    name={field.name}
+                    type="checkbox"
+                    checked={!!formValues[field.name]}
+                    onChange={(e) => handleChange(field.name, e.target.checked)}
+                  />
+                  <span style={{ marginLeft: "6px" }}>{field.label}</span>
+                </label>
               ) : (
                 <input
                   name={field.name}

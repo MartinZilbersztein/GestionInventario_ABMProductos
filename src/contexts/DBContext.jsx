@@ -138,9 +138,68 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // EDITAR (ABRIR FORM)
   // ---------------------------------------------------------------------
+  // ---------------------------------------------------------------------
+  // EDITAR (ABRIR FORM) - NORMALIZACIÓN UNIVERSAL
+  // ---------------------------------------------------------------------
   const editarObjetoDB = (obj, tabla) => {
+    const normalizado = { ...obj };
+
+    // --- función auxiliar universal ---
+    const normalizarArray = (arr) => {
+      if (!Array.isArray(arr)) return [];
+
+      return arr.map((v) => {
+        if (typeof v === "number") return v;
+        if (typeof v === "string") return Number(v);
+
+        if (typeof v === "object" && v !== null) {
+          return Number(
+            v.id ??
+              v.value ??
+              v.id_propiedad ??
+              v.id_elemento ??
+              v.id_opcional ??
+              v.id_atributo ??
+              v.opcion ??
+              v.opcional ??
+              v.attr ??
+              v.element ??
+              v
+          );
+        }
+
+        return Number(v);
+      });
+    };
+
+    // --- ATRIBUTOS (muchos posibles nombres) ---
+    normalizado.atributos = normalizarArray(
+      obj.atributos ?? obj.propiedades ?? obj.attrs ?? obj.features ?? obj.characteristics ?? []
+    );
+
+    // --- OPCIONALES (todos los nombres posibles que vimos en RPCs) ---
+    normalizado.opcionales = normalizarArray(
+      obj.opcionales ??
+        obj.elementos ??
+        obj.items_opcionales ??
+        obj.opciones ??
+        obj.extra ??
+        obj.extras ??
+        []
+    );
+
+    // --- ID universal ---
+    normalizado.id =
+      obj.id ??
+      obj.id_tipo ??
+      obj.id_tipoproducto ??
+      obj.id_categoria ??
+      obj.id_elemento ??
+      obj.id_producto ??
+      null;
+
     setModoEdicion(true);
-    setObjetoEditando(obj);
+    setObjetoEditando(normalizado);
     setFormAbierto(true);
   };
 
