@@ -15,6 +15,10 @@ const Form = ({
   textoErrorFormAbierto,
   setTextoErrorFormAbierto,
   rpcName = null,
+
+  // 👇 AÑADIR ESTO
+  formValues,
+  setFormValues,
 }) => {
   // =====================================================
   // 🔥 Construir valores iniciales del formulario

@@ -12,6 +12,8 @@ const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
   const [atributos, setAtributos] = useState([]);
+  const [atributosPrevios, setAtributosPrevios] = useState([]);
+
   const [formValues, setFormValues] = useState({
     nombre: "",
     sinAtributos: false,
@@ -57,11 +59,24 @@ const Opcionales = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
   useEffect(() => {
-    if (formValues?.sinAtributos) {
-      // Limpia atributo si marcan "sin atributos"
-      setFormValues((prev) => ({ ...prev, atributos: [] }));
+    if (formValues.sinAtributos) {
+      if (formValues.atributos.length > 0) {
+        setAtributosPrevios(formValues.atributos);
+      }
+
+      setFormValues((prev) => ({
+        ...prev,
+        atributos: [],
+      }));
+    } else {
+      if (atributosPrevios.length > 0) {
+        setFormValues((prev) => ({
+          ...prev,
+          atributos: atributosPrevios,
+        }));
+      }
     }
-  }, [formValues?.sinAtributos]);
+  }, [formValues.sinAtributos]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -81,10 +96,21 @@ const Opcionales = () => {
           },
           {
             name: "sinAtributos",
-            label: "Sin Atributos",
+            label: "",
             required: false,
             type: "checkbox",
+            customRender: ({ value, onChange }) => (
+              <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <input
+                  type="checkbox"
+                  checked={value || false}
+                  onChange={(e) => onChange(e.target.checked)}
+                />
+                <span>Sin atributos</span>
+              </label>
+            ),
           },
+
           {
             name: "atributos",
             label: "Atributos",

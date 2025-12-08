@@ -120,3 +120,12 @@
 .hidden {
   display: none;
 }
+/* Mantener tamaño normal del navegador */
+input[type="checkbox"] {
+  accent-color: white !important; /* Sin marcar → caja blanca */
+}
+
+/* Cuando está marcado, que se vea azul normal */
+input[type="checkbox"]:checked {
+  accent-color: #2563eb !important; /* O el color que quieras */
+}
