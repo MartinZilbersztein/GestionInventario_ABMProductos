@@ -12,14 +12,6 @@ const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
   const [atributos, setAtributos] = useState([]);
-  const [atributosPrevios, setAtributosPrevios] = useState([]);
-
-  const [formValues, setFormValues] = useState({
-    nombre: "",
-    sinAtributos: false,
-    atributos: [],
-    precio: "",
-  });
 
   const {
     lista,
@@ -58,25 +50,6 @@ const Opcionales = () => {
     listarDB(page, tabla, null, "traerelementosconatributos");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
-  useEffect(() => {
-    if (formValues.sinAtributos) {
-      if (formValues.atributos.length > 0) {
-        setAtributosPrevios(formValues.atributos);
-      }
-
-      setFormValues((prev) => ({
-        ...prev,
-        atributos: [],
-      }));
-    } else {
-      if (atributosPrevios.length > 0) {
-        setFormValues((prev) => ({
-          ...prev,
-          atributos: atributosPrevios,
-        }));
-      }
-    }
-  }, [formValues.sinAtributos]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
@@ -96,40 +69,44 @@ const Opcionales = () => {
           },
           {
             name: "sinAtributos",
-            label: "",
-            required: false,
+            label: "Sin atributos",
+            noLabel: true,
             type: "checkbox",
             customRender: ({ value, onChange }) => (
               <label style={{ display: "flex", alignItems: "center", gap: "8px" }}>
                 <input
                   type="checkbox"
-                  checked={value || false}
+                  checked={!!value}
                   onChange={(e) => onChange(e.target.checked)}
                 />
                 <span>Sin atributos</span>
               </label>
             ),
           },
-
           {
             name: "atributos",
             label: "Atributos",
-            customRender: ({ value, onChange }) => (
+            // customRender recibe now { value, onChange, allValues }
+            customRender: ({ value, onChange, allValues }) => (
               <SelectMultipleAtributos
                 label="Atributos"
                 atributos={atributos}
                 value={value || []}
-                disabled={formValues.sinAtributos} //  👈 agregado
-                onChange={(vals) => !formValues.sinAtributos && onChange(vals)}
+                disabled={!!allValues?.sinAtributos}
+                onChange={onChange}
               />
             ),
+            // defaultValue will be read by Form.buildInitial from objetoEditando
+            defaultValue: Array.isArray(objetoEditando?.propiedades)
+              ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
+              : [],
           },
           {
             name: "precio",
             label: "Precio",
             type: "number",
             required: false,
-            defaultValue: objetoEditando?.precio ?? objetoEditando?.precio ?? "",
+            defaultValue: objetoEditando?.precio ?? "",
           },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
@@ -147,8 +124,6 @@ const Opcionales = () => {
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
         rpcName={"traerelementosconatributos"}
-        formValues={formValues} // <-- AGREGAR
-        setFormValues={setFormValues} // <-- AGREGAR
       />
 
       {errorFormAbierto && (

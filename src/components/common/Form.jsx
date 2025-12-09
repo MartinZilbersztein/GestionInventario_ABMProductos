@@ -15,10 +15,6 @@ const Form = ({
   textoErrorFormAbierto,
   setTextoErrorFormAbierto,
   rpcName = null,
-
-  // 👇 AÑADIR ESTO
-  formValues,
-  setFormValues,
 }) => {
   // =====================================================
   // 🔥 Construir valores iniciales del formulario
@@ -60,7 +56,6 @@ const Form = ({
   // Cuando se abre el form o cambia el objeto a editar
   // =====================================================
   useEffect(() => {
-    // Solo reconstruir si el form se abre O cambia el objeto a editar
     if (!isOpen) return;
 
     setIdEditando(
@@ -69,15 +64,15 @@ const Form = ({
         : null
     );
 
-    // 🔥 Esto evita que un error required resetee todo
+    // Esto evita que un required resetee todo si no era necesario
     setFormValues((prev) => {
       const nuevos = buildInitial();
       const esNuevoObjeto = JSON.stringify(nuevos) !== JSON.stringify(prev); // detectar cambio real
-
       return esNuevoObjeto ? nuevos : prev;
     });
 
     setHayCambios(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, objetoEditando]);
 
   // =====================================================
@@ -92,7 +87,7 @@ const Form = ({
           ? f.defaultValue
           : "";
 
-      // normalizar también aquí para comparar correctamente
+      // normalizar para comparar correctamente
       if (Array.isArray(init) && init.length > 0 && typeof init[0] === "object") {
         init = init.map((v) => Number(v.id));
       }
@@ -103,6 +98,53 @@ const Form = ({
     setHayCambios(changed);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formValues]);
+
+  // =====================================================
+  // 🔥 Manejar lógica de "sinAtributos" (guarda/limpia/restaura)
+  // - si hay un checkbox llamado "sinAtributos" y un campo "atributos"
+  // - al marcar: guarda _atributosPrevios y limpia atributos
+  // - al desmarcar: restaura atributos desde _atributosPrevios
+  // =====================================================
+  // =====================================================
+  // 🔥 Lógica estable y segura para sinAtributos
+  // =====================================================
+  useEffect(() => {
+    const tieneCheckbox = fields.some((f) => f.name === "sinAtributos");
+    const tieneAtributos = fields.some((f) => f.name === "atributos");
+
+    if (!tieneCheckbox || !tieneAtributos) return;
+
+    const estaMarcado = !!formValues.sinAtributos;
+
+    // 🔹 Caso: usuario MARCA el checkbox
+    if (estaMarcado) {
+      setFormValues((prev) => {
+        // si ya estaban guardados, no tocar nada
+        if (prev._atributosPrevios) {
+          return { ...prev, atributos: [] };
+        }
+
+        return {
+          ...prev,
+          _atributosPrevios: Array.isArray(prev.atributos) ? [...prev.atributos] : [],
+          atributos: [],
+        };
+      });
+    }
+
+    // 🔹 Caso: usuario DESMARCA el checkbox
+    else {
+      setFormValues((prev) => {
+        if (!prev._atributosPrevios) return prev;
+
+        return {
+          ...prev,
+          atributos: [...prev._atributosPrevios],
+          _atributosPrevios: null,
+        };
+      });
+    }
+  }, [formValues.sinAtributos]);
 
   if (!isOpen) return null;
 
@@ -138,7 +180,9 @@ const Form = ({
     let payload = { ...formValues };
     if (idEditando) payload.id = idEditando;
 
-    // evitar enviar id:null
+    // evitar enviar campos internos temporales al backend
+    delete payload._atributosPrevios;
+
     if (payload.id === null) delete payload.id;
 
     // transformación previa
@@ -177,18 +221,20 @@ const Form = ({
         <form className="modal-form" onSubmit={handleSubmit}>
           {fields.map((field) => (
             <div className="modal-field" key={field.name}>
-              {!field.customRender && (
+              {!field.customRender && !field.noLabel && (
                 <label>
                   {field.label} {field.required && <span className="text-danger">*</span>}
                 </label>
               )}
 
               {field.customRender ? (
-                // 🔥 customRender recibe value ya normalizado
-                field.customRender({
-                  value: formValues[field.name],
-                  onChange: (val) => handleChange(field.name, val),
-                })
+                <div style={{ padding: "6px 0" }}>
+                  {field.customRender({
+                    value: formValues[field.name],
+                    onChange: (val) => handleChange(field.name, val),
+                    allValues: formValues,
+                  })}
+                </div>
               ) : field.type === "textarea" ? (
                 <textarea
                   name={field.name}
@@ -214,14 +260,17 @@ const Form = ({
                   ))}
                 </select>
               ) : field.type === "checkbox" ? (
-                <label className="checkbox-label">
+                <label
+                  className="checkbox-label"
+                  style={{ display: "flex", alignItems: "center", gap: "8px" }}
+                >
                   <input
-                    name={field.name}
                     type="checkbox"
+                    name={field.name}
                     checked={!!formValues[field.name]}
                     onChange={(e) => handleChange(field.name, e.target.checked)}
                   />
-                  <span style={{ marginLeft: "6px" }}>{field.label}</span>
+                  <span>{field.label}</span>
                 </label>
               ) : (
                 <input
