@@ -52,24 +52,27 @@ const Atributos = () => {
 
     if (!rawNombre) return null;
 
-    let valoresArray = null;
-    if (rawValores.length > 0) {
-      valoresArray = rawValores
-        .split(",")
-        .map((v) => v.trim())
-        .filter((v) => v !== "");
-    }
-
-    const payload = {
-      nombre: rawNombre,
-      valores_posibles: valoresArray || null,
+    const capitalize = (word) => {
+      if (!word) return "";
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
     };
 
-    if (objetoEditando?.id) payload.id = objetoEditando.id;
+    const nombre = capitalize(rawNombre);
 
-    return payload;
+    let valores = null;
+    if (rawValores.length > 0) {
+      valores = rawValores
+        .split(",")
+        .map((v) => v.trim())
+        .filter((v) => v !== "")
+        .map((v) => capitalize(v)); // cada palabra capitalizada
+    }
+
+    return {
+      nombre,
+      valores_posibles: valores,
+    };
   };
-
   return (
     <div className="clientes-page">
       <Form
@@ -160,7 +163,7 @@ const Atributos = () => {
                                 v = JSON.parse(v);
                               } catch {}
                             }
-                            if (!Array.isArray(v) || v.length === 0) return "No se han podido cargar";
+                            if (!Array.isArray(v) || v.length === 0) return "Personalizado";
                             return v
                               .map((x) => x[0].toUpperCase() + x.slice(1).toLowerCase())
                               .join(", ");
