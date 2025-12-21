@@ -47,25 +47,33 @@ const Atributos = () => {
   const totalPages = Math.ceil(totalCount / pageSize);
 
   const castearFormAtributos = (formData) => {
-    const rawNombre = (formData.nombre || "").trim();
-    const rawValores = (formData.valores_posibles || "").trim();
+    // --- nombre ---
+    const rawNombre = typeof formData.nombre === "string" ? formData.nombre.trim() : "";
 
     if (!rawNombre) return null;
 
-    const capitalize = (word) => {
-      if (!word) return "";
-      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
-    };
+    const capitalize = (word) =>
+      word ? word.charAt(0).toUpperCase() + word.slice(1).toLowerCase() : "";
 
     const nombre = capitalize(rawNombre);
 
+    // --- valores posibles ---
     let valores = null;
-    if (rawValores.length > 0) {
+    const rawValores = formData.valores_posibles;
+
+    if (Array.isArray(rawValores)) {
+      // viene ya como array (edición)
+      valores = rawValores
+        .map((v) => String(v).trim())
+        .filter(Boolean)
+        .map(capitalize);
+    } else if (typeof rawValores === "string" && rawValores.trim() !== "") {
+      // viene como string (alta)
       valores = rawValores
         .split(",")
         .map((v) => v.trim())
-        .filter((v) => v !== "")
-        .map((v) => capitalize(v)); // cada palabra capitalizada
+        .filter(Boolean)
+        .map(capitalize);
     }
 
     return {
@@ -73,6 +81,7 @@ const Atributos = () => {
       valores_posibles: valores,
     };
   };
+
   return (
     <div className="clientes-page">
       <Form

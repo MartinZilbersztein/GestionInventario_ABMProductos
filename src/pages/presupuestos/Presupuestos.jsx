@@ -1,0 +1,223 @@
+import { useEffect, useState } from "react";
+import "../clientes/Clientes.css";
+import Sidebar from "../../components/common/Sidebar";
+import Header from "../../components/common/Header";
+import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
+import Form from "../../components/common/Form";
+import { useDB } from "../../contexts/DBContext.jsx";
+import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
+
+const Presupuestos = () => {
+  const pageSize = 10;
+  const tabla = "pedidos";
+
+  const [clientes, setClientes] = useState([]);
+  const [confirmDelete, setConfirmDelete] = useState({
+    abierto: false,
+    id: null,
+    tabla: null,
+    rpcName: null,
+  });
+
+  const {
+    lista,
+    isLoading,
+    page,
+    setPage,
+    totalCount,
+    formAbierto,
+    setFormAbierto,
+    objetoEditando,
+    modoEdicion,
+    errorFormAbierto,
+    setErrorFormAbierto,
+    listarDB,
+    eliminarListaDB,
+    editarObjetoDB,
+    agregarListaDB,
+    actualizarObjetoDB,
+    traerDatosTabla,
+  } = useDB();
+
+  useEffect(() => {
+    listarDB(page, null, null, "listar_pedidos_con_cliente", { type: "array_with_total_count" });
+
+    const cargarClientes = async () => {
+      const data = await traerDatosTabla("clientes");
+      setClientes(data);
+    };
+    cargarClientes();
+  }, [page]);
+
+  const pedirConfirmDelete = (id, tabla, rpcName = null) => {
+    setConfirmDelete({ abierto: true, id, tabla, rpcName });
+  };
+  const confirmarDelete = async () => {
+    if (confirmDelete.id) {
+      await eliminarListaDB(confirmDelete.id, confirmDelete.tabla, confirmDelete.rpcName);
+      setConfirmDelete({ abierto: false, id: null, tabla: null, rpcName: null });
+    }
+  };
+  const cancelarDelete = () => {
+    setConfirmDelete({ abierto: false, id: null, tabla: null, rpcName: null });
+  };
+  const totalPages = Math.ceil(totalCount / pageSize);
+
+  return (
+    <div className="clientes-page">
+      {confirmDelete.abierto && (
+        <div className="modal-backdrop">
+          <div className="modal-confirm">
+            <p>¿Eliminar este presupuesto?</p>
+            <div className="modal-actions">
+              <button className="btn btn-secondary" onClick={cancelarDelete}>
+                Cancelar
+              </button>
+              <button className="btn btn-primary" onClick={confirmarDelete}>
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <Form
+        isOpen={formAbierto}
+        title={modoEdicion ? "Editar presupuesto" : "Nuevo presupuesto"}
+        fields={[
+          {
+            name: "id",
+            label: "N° Presupuesto",
+            type: "number",
+            required: false,
+            defaultValue: objetoEditando?.id || "",
+          },
+          {
+            name: "idcliente",
+            label: "Cliente",
+            required: true,
+            customRender: ({ value, onChange }) => (
+              <SelectSingleAtributo
+                label="Cliente"
+                atributos={clientes}
+                value={value ?? null}
+                onChange={onChange}
+              />
+            ),
+            defaultValue: objetoEditando?.id_cliente ?? null,
+          },
+          {
+            name: "fecha",
+            label: "Fecha",
+            type: "date",
+            required: true,
+            defaultValue: objetoEditando?.fecha ? objetoEditando.fecha.split("T")[0] : "",
+          },
+        ]}
+        onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
+        onClose={() => {
+          setFormAbierto(false);
+          setErrorFormAbierto(false);
+        }}
+        errorFormAbierto={errorFormAbierto}
+        setErrorFormAbierto={setErrorFormAbierto}
+        nombreTabla={tabla}
+        modoEdicion={modoEdicion}
+        objetoEditando={objetoEditando}
+      />
+
+      <Sidebar />
+      <main className="app-main">
+        <Header title="Presupuestos" />
+        <div className="color-line-productos"></div>
+
+        <section className="clientes-section">
+          <div className="clientes-container">
+            <div className="clientes-header">
+              <div className="clientes-actions">
+                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
+                  Añadir presupuesto
+                </button>
+              </div>
+            </div>
+
+            <div className="tabla-estatica tabla-presupuestos">
+              {isLoading ? (
+                <p>Cargando presupuestos...</p>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Cliente</th>
+                      <th>Localidad</th>
+                      <th>Contacto</th>
+                      <th>Fecha</th>
+                      <th>Ver más</th>
+                      <th className="col-editar">Editar</th>
+                      <th className="col-eliminar">Eliminar</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lista.map((p) => (
+                      <tr key={p.id}>
+                        <td>{p.id}</td>
+                        <td>{p.cliente_nombre}</td>
+                        <td>{p.localidad}</td>
+                        <td>{p.contacto}</td>
+                        <td>{new Date(p.fecha).toLocaleDateString("es-AR")}</td>
+                        <td className="col-verMas">
+                          <FaPlus
+                            size={18}
+                            style={{ cursor: "pointer" }}
+                            onClick={() => console.log("Click en ver más", p.id)}
+                          />
+                        </td>
+                        <td className="col-editar">
+                          <FaEdit size={18} onClick={() => editarObjetoDB(p, tabla)} />
+                        </td>
+                        <td className="col-eliminar">
+                          <FaTrashAlt
+                            size={18}
+                            color="#b91c1c"
+                            onClick={() =>
+                              pedirConfirmDelete(p.id, tabla, "listar_pedidos_con_cliente")
+                            }
+                          />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="clientes-pagination">
+              <button
+                className={page === 1 ? "disabled" : "enabled"}
+                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                disabled={page === 1}
+              >
+                Anterior
+              </button>
+
+              <span>
+                Página {page} de {totalPages || 1}
+              </span>
+
+              <button
+                className={page === totalPages ? "disabled" : "enabled"}
+                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                disabled={page === totalPages}
+              >
+                Siguiente
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  );
+};
+
+export default Presupuestos;

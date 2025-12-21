@@ -51,11 +51,11 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // LISTAR (GENÉRICO, SOPORTA RPCs QUE RETORNAN VARIOS FORMATOS)
   // ---------------------------------------------------------------------
-  const listarDB = async (pagina, tabla, filtro = null, rpcName = null) => {
+  const listarDB = async (pagina, tabla, filtro = null, rpcName = null, rpcConfig = null) => {
     try {
       setIsLoading(true);
 
-      // Si usamos RPC (tablas "complejas")
+      // Si usamos RPC
       if (rpcName) {
         const { data, error } = await supabase.rpc(rpcName, {
           p_page: pagina,
@@ -63,11 +63,19 @@ export const DBProvider = ({ children }) => {
         });
 
         if (error) throw error;
+        if (rpcConfig?.type === "array_with_total_count") {
+          setLista(data ?? []);
+          setTotalCount(data?.[0]?.total_count ?? 0);
+          return;
+        }
 
-        // Manejar distintos formatos que pueda devolver el RPC:
-        // 1) objeto { items: [...], total: N }
-        // 2) array [{ <rpcName>: [...] }] (alguna configuracion vieja)
-        // 3) array plano de registros
+        if (rpcConfig?.type === "plain_array") {
+          setLista(data ?? []);
+          setTotalCount(data?.length ?? 0);
+          return;
+        }
+
+        // Casos generales de RPC
         let items = [];
         let total = 0;
 
@@ -75,10 +83,8 @@ export const DBProvider = ({ children }) => {
           items = [];
           total = 0;
         } else if (Array.isArray(data)) {
-          // Caso: data = [{ traerelementosconatributos: [...] }] o data = [rows...]
           if (data.length === 1 && typeof data[0] === "object") {
             const first = data[0];
-            // si el primer objeto tiene la clave rpcName (PostgREST a veces lo devuelve así)
             if (first[rpcName] && Array.isArray(first[rpcName])) {
               items = first[rpcName];
               total = items.length;
@@ -86,7 +92,6 @@ export const DBProvider = ({ children }) => {
               items = first.items;
               total = first.total || items.length;
             } else {
-              // Asumimos array plano de registros
               items = data;
               total = data.length;
             }
@@ -95,18 +100,8 @@ export const DBProvider = ({ children }) => {
             total = data.length;
           }
         } else if (typeof data === "object") {
-          // data puede ser { items: [...], total: N } o similar
-          if (data.items && Array.isArray(data.items)) {
-            items = data.items;
-            total = data.total || items.length;
-          } else {
-            // data es un objeto simple -> convertir a array si corresponde
-            items = Array.isArray(data) ? data : [data];
-            total = items.length;
-          }
-        } else {
-          items = [];
-          total = 0;
+          items = data.items && Array.isArray(data.items) ? data.items : [data];
+          total = data.total || items.length;
         }
 
         setLista(items);
@@ -118,10 +113,14 @@ export const DBProvider = ({ children }) => {
       const from = (pagina - 1) * pageSize;
       const to = from + pageSize - 1;
 
+      // --- CORRECCIÓN: definir columna de orden según tabla ---
+      let columnaOrden = "nombre"; // default
+      if (tabla === "pedidos") columnaOrden = "id"; // o "fecha", según prefieras
+
       const { data, error, count } = await supabase
         .from(tabla)
         .select("*", { count: "exact" })
-        .order("nombre", { ascending: true })
+        .order(columnaOrden, { ascending: true })
         .range(from, to);
 
       if (error) throw error;
@@ -198,6 +197,9 @@ export const DBProvider = ({ children }) => {
       obj.id_producto ??
       null;
 
+    // --- CORRECCIÓN PARA SELECT CLIENTE ---
+    normalizado.id_cliente = obj.id_cliente ?? obj.idCliente ?? obj.idcliente ?? null;
+
     setModoEdicion(true);
     setObjetoEditando(normalizado);
     setFormAbierto(true);
@@ -210,39 +212,48 @@ export const DBProvider = ({ children }) => {
     try {
       setIsLoading(true);
 
-      // Si viene de un OPCIONAL, usar RPC especial
+      if (tabla === "pedidos") {
+        const { idcliente, idCliente, id, ...resto } = formValues;
+
+        const datosInsertar = {
+          ...resto,
+          id_cliente: idcliente ?? idCliente ?? formValues.id_cliente,
+        };
+
+        const { error } = await supabase.from("pedidos").insert(datosInsertar);
+        if (error) throw error;
+
+        setFormAbierto(false);
+        listarDB(page, null, null, "listar_pedidos_con_cliente", {
+          type: "array_with_total_count",
+        });
+        return;
+      }
+
       if (tabla === "elementos") {
         const { nombre, precio, atributos } = formValues;
-
         const { error } = await supabase.rpc("insertar_opcional", {
           p_nombre: nombre,
           p_precio: precio ? Number(precio) : null,
           p_atributos: atributos || [],
         });
-
         if (error) throw error;
 
         setFormAbierto(false);
         listarDB(page, tabla, null, "traerelementosconatributos");
         return;
-      } else if (tabla === "propiedades") {
-        let { nombre, valores_posibles } = formValues;
-        if (!valores_posibles) valores_posibles = "Personalizado";
-        const datosInsertar = { nombre, valores_posibles };
-        const { error } = await supabase.from(tabla).insert(datosInsertar);
-        if (error) throw error;
-        setFormAbierto(false);
-        listarDB(page, tabla);
-        return;
       }
 
-      // Inserción normal
       const { error } = await supabase.from(tabla).insert(formValues);
       if (error) throw error;
 
-      if (tabla === "productos") listarDB(page, null, null, "listarproductoscontipo");
       setFormAbierto(false);
-      listarDB(page, tabla);
+
+      if (tabla === "productos") {
+        listarDB(page, null, null, "listar_productos_con_tipo");
+      } else {
+        listarDB(page, tabla);
+      }
     } catch (e) {
       console.error("Error agregarListaDB:", e);
       setTextoErrorFormAbierto(e.message);
@@ -259,7 +270,6 @@ export const DBProvider = ({ children }) => {
     try {
       setIsLoading(true);
 
-      // OPCIONALES: RPC ESPECIAL
       if (tabla === "elementos") {
         const { id } = objetoEditando;
         const { nombre, precio, atributos } = formValues;
@@ -278,13 +288,33 @@ export const DBProvider = ({ children }) => {
         return;
       }
 
-      // Normal
-      const { error } = await supabase.from(tabla).update(formValues).eq("id", objetoEditando.id);
+      let valoresActualizar = { ...formValues };
 
+      // MAPEAR idcliente → id_cliente para pedidos
+      if (tabla === "pedidos") {
+        valoresActualizar.id_cliente =
+          formValues.idcliente ?? formValues.idCliente ?? formValues.id_cliente;
+        delete valoresActualizar.idcliente;
+        delete valoresActualizar.idCliente;
+      }
+
+      const { error } = await supabase
+        .from(tabla)
+        .update(valoresActualizar)
+        .eq("id", objetoEditando.id);
       if (error) throw error;
 
       setFormAbierto(false);
-      listarDB(page, tabla);
+
+      if (tabla === "pedidos") {
+        listarDB(page, null, null, "listar_pedidos_con_cliente", {
+          type: "array_with_total_count",
+        });
+      } else if (tabla === "productos") {
+        listarDB(page, null, null, "listar_productos_con_tipo");
+      } else {
+        listarDB(page, tabla);
+      }
     } catch (e) {
       console.error("Error actualizarObjetoDB:", e);
       setTextoErrorFormAbierto(e.message);
@@ -389,7 +419,11 @@ export const DBProvider = ({ children }) => {
       const { error } = await supabase.from(tabla).delete().eq("id", id);
       if (error) throw error;
 
-      listarDB(page, tabla, null, rpcName);
+      if (rpcName) {
+        listarDB(page, null, null, rpcName);
+      } else {
+        listarDB(page, tabla);
+      }
     } catch (e) {
       console.error("Error eliminar:", e);
     }

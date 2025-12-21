@@ -81,7 +81,7 @@ const Productos = () => {
           {
             name: "descripcion",
             label: "Descripción",
-            required: true,
+            required: false,
             defaultValue: objetoEditando?.descripcion || "",
           },
           {
@@ -152,20 +152,26 @@ const Productos = () => {
                         </td>
                         <td>${c.precio}</td>
                         <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+                          <FaEdit
+                            size={19}
+                            color="black"
+                            onClick={() => editarObjetoDB(c, tabla)}
+                          />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt
                             size={19}
                             color="#b91c1c"
-                            onClick={() => eliminarListaDB(c.id, tabla)}
+                            onClick={() =>
+                              eliminarListaDB(c.id, tabla, "listar_productos_con_tipo")
+                            }
                           />
                         </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-              )}
+              )}{" "}
             </div>
 
             <div className="clientes-pagination">
