@@ -10,6 +10,7 @@ import Categorias from "./pages/categorias/Categorias";
 import Opcionales from "./pages/opcionales/Opcionales";
 import Atributos from "./pages/atributos/Atributos";
 import Presupuestos from "./pages/presupuestos/Presupuestos";
+import VerPresupuesto from "./pages/verPresupuesto/VerPresupuesto";
 import { DBProvider } from "./contexts/DBContext";
 
 const App = () => {
@@ -32,6 +33,16 @@ const App = () => {
           <ProtectedRoute>
             <DBProvider>
               <Presupuestos />
+            </DBProvider>
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/presupuestos/:id"
+        element={
+          <ProtectedRoute>
+            <DBProvider>
+              <VerPresupuesto />
             </DBProvider>
           </ProtectedRoute>
         }

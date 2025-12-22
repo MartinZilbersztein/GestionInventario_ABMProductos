@@ -21,6 +21,11 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // ACTUALIZAR OBJETO (GENÉRICO, SIN RELACIONES)
   // ---------------------------------------------------------------------
+  const nuevoObjetoDB = () => {
+    setObjetoEditando(null);
+    setModoEdicion(false);
+    setFormAbierto(true);
+  };
   const actualizarObjeto = async (formValues, tabla) => {
     try {
       setIsLoading(true);
@@ -199,6 +204,11 @@ export const DBProvider = ({ children }) => {
 
     // --- CORRECCIÓN PARA SELECT CLIENTE ---
     normalizado.id_cliente = obj.id_cliente ?? obj.idCliente ?? obj.idcliente ?? null;
+    // --- NORMALIZAR FECHA PARA INPUT type="date" ---
+    if (normalizado.fecha) {
+      // si viene como ISO con hora → YYYY-MM-DD
+      normalizado.fecha = String(normalizado.fecha).split("T")[0];
+    }
 
     setModoEdicion(true);
     setObjetoEditando(normalizado);
@@ -220,14 +230,11 @@ export const DBProvider = ({ children }) => {
           id_cliente: idcliente ?? idCliente ?? formValues.id_cliente,
         };
 
-        const { error } = await supabase.from("pedidos").insert(datosInsertar);
+        const { data, error } = await supabase.from(tabla).insert(formValues).select().single();
+
         if (error) throw error;
 
-        setFormAbierto(false);
-        listarDB(page, null, null, "listar_pedidos_con_cliente", {
-          type: "array_with_total_count",
-        });
-        return;
+        return data;
       }
 
       if (tabla === "elementos") {
@@ -260,6 +267,13 @@ export const DBProvider = ({ children }) => {
       setErrorFormAbierto(true);
     } finally {
       setIsLoading(false);
+    }
+  };
+  const handleAgregarPresupuesto = async (formValues) => {
+    const nuevo = await agregarListaDB(formValues, tabla);
+
+    if (nuevo?.id) {
+      navigate(`/presupuestos/${nuevo.id}`);
     }
   };
 
@@ -443,6 +457,29 @@ export const DBProvider = ({ children }) => {
     }
     return data;
   };
+  const traerPresupuestoPorId = async (id) => {
+    const { data, error } = await supabase
+      .from("pedidos")
+      .select(
+        `
+      id,
+      fecha,
+      idcliente,
+      clientes (
+        nombre,
+        localidad,
+        contacto,
+        persona_contacto
+      )
+    `
+      )
+      .eq("id", id)
+      .single();
+
+    if (error) throw error;
+
+    return data;
+  };
 
   return (
     <DBContext.Provider
@@ -470,8 +507,10 @@ export const DBProvider = ({ children }) => {
         actualizarTipoProducto,
         eliminarListaDB,
         editarObjetoDB,
-
         traerDatosTabla,
+        nuevoObjetoDB,
+        handleAgregarPresupuesto,
+        traerPresupuestoPorId,
       }}
     >
       {children}

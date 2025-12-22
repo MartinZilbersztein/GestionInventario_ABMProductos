@@ -6,11 +6,13 @@ import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
 import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
+import { useNavigate } from "react-router-dom";
+import VerPresupuesto from "../verPresupuesto/VerPresupuesto.jsx";
 
 const Presupuestos = () => {
   const pageSize = 10;
   const tabla = "pedidos";
-
+  const navigate = useNavigate();
   const [clientes, setClientes] = useState([]);
   const [confirmDelete, setConfirmDelete] = useState({
     abierto: false,
@@ -37,6 +39,8 @@ const Presupuestos = () => {
     agregarListaDB,
     actualizarObjetoDB,
     traerDatosTabla,
+    nuevoObjetoDB,
+    handleAgregarPresupuesto,
   } = useDB();
 
   useEffect(() => {
@@ -114,7 +118,7 @@ const Presupuestos = () => {
             defaultValue: objetoEditando?.fecha ? objetoEditando.fecha.split("T")[0] : "",
           },
         ]}
-        onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
+        onSubmit={modoEdicion ? actualizarObjetoDB : handleAgregarPresupuesto}
         onClose={() => {
           setFormAbierto(false);
           setErrorFormAbierto(false);
@@ -135,7 +139,7 @@ const Presupuestos = () => {
           <div className="clientes-container">
             <div className="clientes-header">
               <div className="clientes-actions">
-                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
+                <button className="btn btn-primary" onClick={nuevoObjetoDB}>
                   Añadir presupuesto
                 </button>
               </div>
@@ -170,7 +174,7 @@ const Presupuestos = () => {
                           <FaPlus
                             size={18}
                             style={{ cursor: "pointer" }}
-                            onClick={() => console.log("Click en ver más", p.id)}
+                            onClick={() => navigate(`/presupuestos/${p.id}`)}
                           />
                         </td>
                         <td className="col-editar">
