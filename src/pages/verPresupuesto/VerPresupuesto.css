@@ -1,0 +1,53 @@
+/* ================= RESUMEN PRESUPUESTO ================= */
+
+.presupuesto-resumen {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 16px;
+
+  padding: 16px 20px;
+  margin-bottom: 20px;
+
+  background-color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e5e7eb;
+
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.resumen-col {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.resumen-label {
+  font-size: 12px;
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.resumen-value {
+  font-size: 15px;
+  font-weight: 600;
+  color: #111827;
+}
+
+.resumen-col.total .resumen-value {
+  color: #2563eb;
+  font-size: 16px;
+}
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .presupuesto-resumen {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .presupuesto-resumen {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState } from "react";
 import { supabase } from "../database/supabase";
+import { useNavigate } from "react-router-dom";
 
 const DBContext = createContext();
 
@@ -61,10 +62,12 @@ export const DBProvider = ({ children }) => {
       setIsLoading(true);
 
       // Si usamos RPC
+
       if (rpcName) {
         const { data, error } = await supabase.rpc(rpcName, {
           p_page: pagina,
           p_limit: pageSize,
+          ...(rpcConfig?.extraParams || {}),
         });
 
         if (error) throw error;
@@ -230,7 +233,11 @@ export const DBProvider = ({ children }) => {
           id_cliente: idcliente ?? idCliente ?? formValues.id_cliente,
         };
 
-        const { data, error } = await supabase.from(tabla).insert(formValues).select().single();
+        const { data, error } = await supabase
+          .from(tabla)
+          .insert(datosInsertar) // ✅ ACÁ
+          .select()
+          .single();
 
         if (error) throw error;
 
@@ -270,11 +277,8 @@ export const DBProvider = ({ children }) => {
     }
   };
   const handleAgregarPresupuesto = async (formValues) => {
-    const nuevo = await agregarListaDB(formValues, tabla);
-
-    if (nuevo?.id) {
-      navigate(`/presupuestos/${nuevo.id}`);
-    }
+    const nuevo = await agregarListaDB(formValues, "pedidos");
+    return nuevo; // 👈 solo devuelve el objeto creado
   };
 
   // ---------------------------------------------------------------------
@@ -464,7 +468,7 @@ export const DBProvider = ({ children }) => {
         `
       id,
       fecha,
-      idcliente,
+      id_cliente,
       clientes (
         nombre,
         localidad,

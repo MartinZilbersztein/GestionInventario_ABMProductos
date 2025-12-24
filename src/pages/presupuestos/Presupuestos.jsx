@@ -118,7 +118,16 @@ const Presupuestos = () => {
             defaultValue: objetoEditando?.fecha ? objetoEditando.fecha.split("T")[0] : "",
           },
         ]}
-        onSubmit={modoEdicion ? actualizarObjetoDB : handleAgregarPresupuesto}
+        onSubmit={async (values) => {
+          if (modoEdicion) {
+            await actualizarObjetoDB(values, tabla);
+          } else {
+            const nuevo = await handleAgregarPresupuesto(values);
+            if (nuevo?.id) {
+              navigate(`/presupuestos/${nuevo.id}`);
+            }
+          }
+        }}
         onClose={() => {
           setFormAbierto(false);
           setErrorFormAbierto(false);
