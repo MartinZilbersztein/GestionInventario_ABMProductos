@@ -57,6 +57,12 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // LISTAR (GENÉRICO, SOPORTA RPCs QUE RETORNAN VARIOS FORMATOS)
   // ---------------------------------------------------------------------
+  const limpiarLista = () => {
+    setLista([]);
+    setTotalCount(0);
+    setPage(1);
+  };
+
   const listarDB = async (pagina, tabla, filtro = null, rpcName = null, rpcConfig = null) => {
     try {
       setIsLoading(true);
@@ -485,6 +491,161 @@ export const DBProvider = ({ children }) => {
     return data;
   };
 
+  // Buscar producto por código y traer sus propiedades y elementos
+  const traerProductoPorCodigo = async (codigo) => {
+    try {
+      const { data, error } = await supabase
+        .from("productos")
+        .select(
+          `
+          id,
+          codigo,
+          nombre,
+          precio,
+          id_tipo,
+          tiposproducto (id, nombre),
+          tiposproductoxpropiedades (
+            id_propiedad,
+            propiedades (id, nombre, precio)
+          ),
+          tiposproductoxelementos (
+            id_elemento,
+            elementos (id, nombre, precio)
+          )
+        `
+        )
+        .eq("codigo", codigo)
+        .single();
+
+      if (error) throw error;
+
+      // Normalizar estructura para que sea fácil de usar
+      const propiedades = data.tiposproductoxpropiedades?.map((rel) => rel.propiedades) || [];
+      const elementos = data.tiposproductoxelementos?.map((rel) => rel.elementos) || [];
+
+      return {
+        ...data,
+        propiedades,
+        elementos,
+      };
+    } catch (e) {
+      console.error("Error traerProductoPorCodigo:", e);
+      return null;
+    }
+  };
+
+  const traerProductoPorId = async (productoId) => {
+    try {
+      const { data, error } = await supabase
+        .from("productos")
+        .select(
+          `
+          id,
+          codigo,
+          nombre,
+          precio,
+          id_tipo,
+          tiposproducto (id, nombre),
+          tiposproductoxpropiedades (
+            id_propiedad,
+            propiedades (id, nombre, precio)
+          ),
+          tiposproductoxelementos (
+            id_elemento,
+            elementos (id, nombre, precio)
+          )
+        `
+        )
+        .eq("id", productoId)
+        .single();
+
+      if (error) throw error;
+
+      // Normalizar estructura para que sea fácil de usar
+      const propiedades = data.tiposproductoxpropiedades?.map((rel) => rel.propiedades) || [];
+      const elementos = data.tiposproductoxelementos?.map((rel) => rel.elementos) || [];
+
+      return {
+        ...data,
+        propiedades,
+        elementos,
+      };
+    } catch (e) {
+      console.error("Error traerProductoPorId:", e);
+      return null;
+    }
+  };
+
+  // Guardar producto en pedido con sus propiedades y elementos
+  const agregarProductoAlPresupuesto = async (
+    pedidoId,
+    productoId,
+    cantidad,
+    propiedadesValores = {},
+    elementosSeleccionados = []
+  ) => {
+    try {
+      setIsLoading(true);
+
+      // 1. Insertar en pedidosxproductos
+      const { data: pedidoXProducto, error: errInsertProdRelacion } = await supabase
+        .from("pedidoxproductos")
+        .insert({
+          id_pedido: pedidoId,
+          id_producto: productoId,
+          cantidad,
+        })
+        .select("id")
+        .single();
+
+      if (errInsertProdRelacion) throw errInsertProdRelacion;
+
+      const pedidoXProductoId = pedidoXProducto.id;
+
+      // 2. Insertar propiedades en pedidosxpropiedades
+      if (Object.keys(propiedadesValores).length > 0) {
+        const filasPropiedades = Object.entries(propiedadesValores).map(([idPropiedad, valor]) => ({
+          id_pedido: pedidoId,
+          id_pedidoxproducto: pedidoXProductoId,
+          id_propiedad: Number(idPropiedad),
+          valor,
+        }));
+
+        const { error: errInsertProp } = await supabase
+          .from("pedidosxpropiedades")
+          .insert(filasPropiedades);
+
+        if (errInsertProp) throw errInsertProp;
+      }
+
+      // 3. Insertar elementos en pedidosxelementos
+      if (elementosSeleccionados.length > 0) {
+        const filasElementos = elementosSeleccionados.map((idElemento) => ({
+          id_pedido: pedidoId,
+          id_pedidoxproducto: pedidoXProductoId,
+          id_elemento: idElemento,
+          valor: null, // o el valor que necesites
+        }));
+
+        const { error: errInsertElem } = await supabase
+          .from("pedidosxelementos")
+          .insert(filasElementos);
+
+        if (errInsertElem) throw errInsertElem;
+      }
+
+      // Refrescar la lista de productos del presupuesto
+      return { success: true, pedidoXProductoId };
+    } catch (e) {
+      console.error("Error agregarProductoAlPresupuesto:", e);
+      setTextoErrorFormAbierto(e.message);
+      setErrorFormAbierto(true);
+      return { success: false };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
     <DBContext.Provider
       value={{
@@ -515,6 +676,10 @@ export const DBProvider = ({ children }) => {
         nuevoObjetoDB,
         handleAgregarPresupuesto,
         traerPresupuestoPorId,
+        traerProductoPorCodigo,
+        traerProductoPorId,
+        agregarProductoAlPresupuesto,
+        limpiarLista,
       }}
     >
       {children}

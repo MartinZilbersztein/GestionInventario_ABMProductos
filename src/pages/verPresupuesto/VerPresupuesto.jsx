@@ -1,10 +1,13 @@
-import { useState, useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import "../clientes/Clientes.css";
 import "./VerPresupuesto.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
+import Form from "../../components/common/Form";
+import SelectSingleAtributo from "../../components/common/SelectSingleAtributo";
 import { useDB } from "../../contexts/DBContext.jsx";
 import { useParams } from "react-router-dom";
+import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
 
 const IVA = 0.21;
 
@@ -13,58 +16,106 @@ const VerPresupuesto = () => {
   const pageSize = 10;
 
   const [presupuesto, setPresupuesto] = useState(null);
+  const [formAbierto, setFormAbierto] = useState(false);
+  const [errorFormAbierto, setErrorFormAbierto] = useState(false);
+  const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
+  const [productos, setProductos] = useState([]);
 
-  const { lista, isLoading, page, setPage, totalCount, listarDB, traerPresupuestoPorId } = useDB();
+  const {
+    lista,
+    isLoading,
+    page,
+    setPage,
+    totalCount,
+    listarDB,
+    traerPresupuestoPorId,
+    limpiarLista,
+    traerDatosTabla,
+    agregarProductoAlPresupuesto,
+  } = useDB();
 
-  // ------------------------------------------------------------------
+  // =====================================================
   // CARGA INICIAL
-  // ------------------------------------------------------------------
+  // =====================================================
   useEffect(() => {
     if (!id) return;
 
     const cargarTodo = async () => {
-      try {
-        const pres = await traerPresupuestoPorId(id);
-        setPresupuesto(pres);
+      limpiarLista();
 
-        await listarDB(page, null, null, "listar_productos_por_pedido", {
-          type: "array_with_total_count",
-          extraParams: { p_pedido_id: Number(id) },
-        });
-      } catch (e) {
-        console.error("Error al cargar presupuesto:", e);
-      }
+      const pres = await traerPresupuestoPorId(id);
+      setPresupuesto(pres);
+
+      await listarDB(1, null, null, "listar_productos_por_pedido", {
+        type: "array_with_total_count",
+        extraParams: { p_pedido_id: Number(id) },
+      });
+
+      const productosDisponibles = await traerDatosTabla("productos");
+      setProductos(productosDisponibles);
     };
 
     cargarTodo();
-  }, [id, page]);
+  }, [id]);
 
-  // ------------------------------------------------------------------
-  // CÁLCULOS
-  // ------------------------------------------------------------------
+  // =====================================================
+  // RESUMEN
+  // =====================================================
   const resumen = useMemo(() => {
     const cantidad = lista.length;
 
     const subtotal = lista.reduce((acc, p) => {
       const precioBase = Number(p.precio ?? 0);
-
-      const atributosExtra = (p.atributos ?? []).reduce((a, at) => a + Number(at.precio ?? 0), 0);
-
-      const opcionalesExtra = (p.opcionales ?? []).reduce((a, op) => a + Number(op.precio ?? 0), 0);
-
-      return acc + precioBase + atributosExtra + opcionalesExtra;
+      return acc + precioBase;
     }, 0);
 
     const total = subtotal * (1 + IVA);
-
     return { cantidad, subtotal, total };
   }, [lista]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
 
-  // ------------------------------------------------------------------
+  // =====================================================
+  // FORM CONFIG (🔥 CORREGIDO)
+  // =====================================================
+  const fieldsAgregarProducto = [
+    {
+      name: "producto_id",
+      label: "Producto",
+      required: true,
+      noLabel: true, // ⬅️ el Form NO renderiza label
+      customRender: ({ value, onChange }) => (
+        <SelectSingleAtributo
+          label="Producto" // ⬅️ el label se renderiza acá
+          atributos={productos}
+          value={value}
+          onChange={onChange}
+        />
+      ),
+    },
+    {
+      name: "cantidad",
+      label: "Cantidad",
+      type: "number",
+      defaultValue: 1,
+      required: true,
+    },
+  ];
+
+  const handleAgregarProducto = async (payload) => {
+    const { producto_id, cantidad } = payload;
+
+    await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), {}, []);
+
+    await listarDB(1, null, null, "listar_productos_por_pedido", {
+      type: "array_with_total_count",
+      extraParams: { p_pedido_id: Number(id) },
+    });
+  };
+
+  // =====================================================
   // RENDER
-  // ------------------------------------------------------------------
+  // =====================================================
   return (
     <div className="clientes-page">
       <Sidebar />
@@ -80,11 +131,6 @@ const VerPresupuesto = () => {
               <div className="resumen-col">
                 <span className="resumen-label">Cliente</span>
                 <span className="resumen-value">{presupuesto?.clientes?.nombre || "—"}</span>
-              </div>
-
-              <div className="resumen-col">
-                <span className="resumen-label">Contacto</span>
-                <span className="resumen-value">{presupuesto?.clientes?.contacto || "—"}</span>
               </div>
 
               <div className="resumen-col">
@@ -112,8 +158,18 @@ const VerPresupuesto = () => {
               </div>
             </div>
 
+            {/* ================= ACCIONES ================= */}
+            <div className="clientes-header">
+              <div className="clientes-actions">
+                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
+                  <FaPlus style={{ marginRight: "8px" }} />
+                  Añadir producto
+                </button>
+              </div>
+            </div>
+
             {/* ================= TABLA ================= */}
-            <div className="tabla-estatica tabla-productos">
+            <div className="tabla-estatica tabla-presupuesto">
               {isLoading ? (
                 <p>Cargando productos...</p>
               ) : (
@@ -123,9 +179,9 @@ const VerPresupuesto = () => {
                       <th>Código</th>
                       <th>Tipo</th>
                       <th>Nombre</th>
-                      <th>Atributos</th>
-                      <th>Opcionales</th>
                       <th>Precio</th>
+                      <th className="col-editar">Editar</th>
+                      <th className="col-eliminar">Eliminar</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -134,28 +190,13 @@ const VerPresupuesto = () => {
                         <td>{p.codigo}</td>
                         <td>{p.tipo_nombre}</td>
                         <td>{p.nombre}</td>
-
-                        <td>
-                          {(p.atributos ?? []).length === 0
-                            ? "—"
-                            : p.atributos.map((a, j) => (
-                                <div key={j}>
-                                  {a.nombre} (+${a.precio})
-                                </div>
-                              ))}
-                        </td>
-
-                        <td>
-                          {(p.opcionales ?? []).length === 0
-                            ? "—"
-                            : p.opcionales.map((o, j) => (
-                                <div key={j}>
-                                  {o.nombre} (+${o.precio})
-                                </div>
-                              ))}
-                        </td>
-
                         <td>${Number(p.precio).toFixed(2)}</td>
+                        <td className="col-editar">
+                          <FaEdit size={18} />
+                        </td>
+                        <td className="col-eliminar">
+                          <FaTrashAlt size={18} color="#b91c1c" />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -183,6 +224,19 @@ const VerPresupuesto = () => {
           </div>
         </section>
       </main>
+
+      {/* ================= FORM ================= */}
+      <Form
+        isOpen={formAbierto}
+        onClose={() => setFormAbierto(false)}
+        title="Agregar producto al presupuesto"
+        fields={fieldsAgregarProducto}
+        onSubmit={handleAgregarProducto}
+        errorFormAbierto={errorFormAbierto}
+        setErrorFormAbierto={setErrorFormAbierto}
+        textoErrorFormAbierto={textoErrorFormAbierto}
+        setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+      />
     </div>
   );
 };

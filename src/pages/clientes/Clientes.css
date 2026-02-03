@@ -236,8 +236,35 @@
   width: 55px;
 }
 /* Centrar encabezado */
-.tabla-presupuestos th:nth-child(6) {
-  text-align: center;
+/* Presupuesto individual */
+.tabla-estatica.tabla-presupuesto table th:nth-child(1),
+.tabla-estatica.tabla-presupuesto table td:nth-child(1) {
+  width: 100px; /* Código */
+}
+
+.tabla-estatica.tabla-presupuesto table th:nth-child(2),
+.tabla-estatica.tabla-presupuesto table td:nth-child(2) {
+  width: 100px; /* Tipo */
+}
+
+.tabla-estatica.tabla-presupuesto table th:nth-child(3),
+.tabla-estatica.tabla-presupuesto table td:nth-child(3) {
+  width: 190px; /* Nombre */
+}
+
+.tabla-estatica.tabla-presupuesto table th:nth-child(4),
+.tabla-estatica.tabla-presupuesto table td:nth-child(4) {
+  width: 200px; /* Atributos */
+}
+
+.tabla-estatica.tabla-presupuesto table th:nth-child(5),
+.tabla-estatica.tabla-presupuesto table td:nth-child(5) {
+  width: 100px; /* Opcionales */
+}
+
+.tabla-estatica.tabla-presupuesto table th:nth-child(6),
+.tabla-estatica.tabla-presupuesto table td:nth-child(6) {
+  width: 100px; /* Precio */
 }
 
 /* Centrar ícono en el td */
