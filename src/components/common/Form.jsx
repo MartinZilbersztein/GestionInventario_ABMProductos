@@ -178,7 +178,7 @@ const Form = ({
     }
 
     let payload = { ...formValues };
-    if (idEditando) payload.id = idEditando;
+    if (idEditando) payload.old_id = idEditando;
 
     // evitar enviar campos internos temporales al backend
     delete payload._atributosPrevios;
@@ -192,11 +192,22 @@ const Form = ({
       payload = transformed;
     }
 
-    // submit final
-    if (rpcName) {
-      await onSubmit(payload, nombreTabla, rpcName);
-    } else {
-      await onSubmit(payload, nombreTabla);
+    try{
+      // submit final
+      if (rpcName) {
+        await onSubmit(payload, nombreTabla, rpcName);
+      } else {
+        await onSubmit(payload, nombreTabla);
+      }
+    } catch(e){
+      // Si el error es por una ID ya en uso, lo mostramos en el form
+      if(e.message.includes("duplicate")){
+        setErrorFormAbierto(true);
+        setTextoErrorFormAbierto && setTextoErrorFormAbierto("Por favor use una ID que no esté en uso.");
+        return;
+      }
+
+      throw e;
     }
 
     onClose();

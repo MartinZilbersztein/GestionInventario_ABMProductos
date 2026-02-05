@@ -7,7 +7,6 @@ import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
 import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
 import { useNavigate } from "react-router-dom";
-import VerPresupuesto from "../verPresupuesto/VerPresupuesto.jsx";
 
 const Presupuestos = () => {
   const pageSize = 10;
@@ -20,6 +19,8 @@ const Presupuestos = () => {
     tabla: null,
     rpcName: null,
   });
+
+  const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
 
   const {
     lista,
@@ -36,7 +37,6 @@ const Presupuestos = () => {
     listarDB,
     eliminarListaDB,
     editarObjetoDB,
-    agregarListaDB,
     actualizarObjetoDB,
     traerDatosTabla,
     nuevoObjetoDB,
@@ -137,6 +137,8 @@ const Presupuestos = () => {
         nombreTabla={tabla}
         modoEdicion={modoEdicion}
         objetoEditando={objetoEditando}
+        setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+        textoErrorFormAbierto={textoErrorFormAbierto}
       />
 
       <Sidebar />

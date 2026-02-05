@@ -36,7 +36,7 @@ export const DBProvider = ({ children }) => {
       }
 
       const { id, ...valoresSinId } = formValues;
-      const { error } = await supabase.from(tabla).update(valoresSinId).eq("id", objetoEditando.id);
+      const { error } = await supabase.from(tabla).update(valoresSinId).eq("id", objetoEditando.old_id);
 
       if (error) throw error;
 
@@ -202,7 +202,7 @@ export const DBProvider = ({ children }) => {
     );
 
     // --- ID universal ---
-    normalizado.id =
+    normalizado.old_id =
       obj.id ??
       obj.id_tipo ??
       obj.id_tipoproducto ??
@@ -232,7 +232,7 @@ export const DBProvider = ({ children }) => {
       setIsLoading(true);
 
       if (tabla === "pedidos") {
-        const { idcliente, idCliente, id, ...resto } = formValues;
+        const { idcliente, idCliente, ...resto } = formValues;
 
         const datosInsertar = {
           ...resto,
@@ -278,6 +278,7 @@ export const DBProvider = ({ children }) => {
       console.error("Error agregarListaDB:", e);
       setTextoErrorFormAbierto(e.message);
       setErrorFormAbierto(true);
+      throw e;
     } finally {
       setIsLoading(false);
     }
@@ -322,10 +323,13 @@ export const DBProvider = ({ children }) => {
         delete valoresActualizar.idCliente;
       }
 
+      const old_id = valoresActualizar.old_id;
+      delete valoresActualizar.old_id;
+
       const { error } = await supabase
         .from(tabla)
         .update(valoresActualizar)
-        .eq("id", objetoEditando.id);
+        .eq("id", old_id || valoresActualizar.id);
       if (error) throw error;
 
       setFormAbierto(false);
@@ -343,6 +347,7 @@ export const DBProvider = ({ children }) => {
       console.error("Error actualizarObjetoDB:", e);
       setTextoErrorFormAbierto(e.message);
       setErrorFormAbierto(true);
+      throw e;
     } finally {
       setIsLoading(false);
     }

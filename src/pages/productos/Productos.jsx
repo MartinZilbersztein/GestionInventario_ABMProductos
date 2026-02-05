@@ -40,7 +40,6 @@ const Productos = () => {
       setTiposProducto(data);
     };
     cargarTipos();
-    console.log(lista);
   }, [page]);
 
   const totalPages = Math.ceil(totalCount / pageSize);
