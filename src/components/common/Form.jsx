@@ -230,7 +230,7 @@ const Form = ({
               {field.customRender ? (
                 <div style={{ padding: "6px 0" }}>
                   {field.customRender({
-                    value: formValues[field.name],
+                    value: formValues[field.name] || formValues[field.defaultValue],
                     onChange: (val) => handleChange(field.name, val),
                     allValues: formValues,
                   })}

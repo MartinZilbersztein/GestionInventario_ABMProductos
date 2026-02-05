@@ -15,8 +15,8 @@ const VerPresupuesto = () => {
   const { id } = useParams();
   const pageSize = 10;
 
+  const tabla = "pedidoxproductos";
   const [presupuesto, setPresupuesto] = useState(null);
-  const [formAbierto, setFormAbierto] = useState(false);
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
   const [productos, setProductos] = useState([]);
@@ -32,14 +32,22 @@ const VerPresupuesto = () => {
     limpiarLista,
     traerDatosTabla,
     agregarProductoAlPresupuesto,
+    editarObjetoDB,
+    objetoEditando,
+    setObjetoEditando,
+    modoEdicion,
+    setModoEdicion,
+    eliminarListaDB,
+    formAbierto,
+    setFormAbierto
   } = useDB();
-
+  
   // =====================================================
   // CARGA INICIAL
   // =====================================================
   useEffect(() => {
     if (!id) return;
-
+    
     const cargarTodo = async () => {
       limpiarLista();
 
@@ -65,7 +73,7 @@ const VerPresupuesto = () => {
     const cantidad = lista.length;
 
     const subtotal = lista.reduce((acc, p) => {
-      const precioBase = Number(p.precio ?? 0);
+      const precioBase = Number(p.preciounitario ?? 0);
       return acc + precioBase;
     }, 0);
 
@@ -84,6 +92,7 @@ const VerPresupuesto = () => {
       label: "Producto",
       required: true,
       noLabel: true, // ⬅️ el Form NO renderiza label
+      defaultValue: objetoEditando?.id || "",
       customRender: ({ value, onChange }) => (
         <SelectSingleAtributo
           label="Producto" // ⬅️ el label se renderiza acá
@@ -97,20 +106,35 @@ const VerPresupuesto = () => {
       name: "cantidad",
       label: "Cantidad",
       type: "number",
-      defaultValue: 1,
+      defaultValue: objetoEditando?.cantidad || "",
       required: true,
+    },
+    {
+      name: "preciounitario",
+      label: "Precio unitario",
+      type: "number",
+      required: true,
+      defaultValue: objetoEditando?.preciounitario || "",
     },
   ];
 
   const handleAgregarProducto = async (payload) => {
-    const { producto_id, cantidad } = payload;
+    const { producto_id, cantidad, preciounitario } = payload;
 
-    await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), {}, []);
+    await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), {}, []);
 
     await listarDB(1, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
+  };
+
+  const handleEditarProducto = async (payload) => {
+    eliminarListaDB(objetoEditando?.pxp_id || "", tabla, "listar_productos_por_pedido", {
+      type: "array_with_total_count",
+      extraParams: { p_pedido_id: Number(id) },
+    });
+    await handleAgregarProducto(payload);
   };
 
   // =====================================================
@@ -161,7 +185,7 @@ const VerPresupuesto = () => {
             {/* ================= ACCIONES ================= */}
             <div className="clientes-header">
               <div className="clientes-actions">
-                <button className="btn btn-primary" onClick={() => setFormAbierto(true)}>
+                <button className="btn btn-primary" onClick={() => {setFormAbierto(true), setModoEdicion(false)}}>
                   <FaPlus style={{ marginRight: "8px" }} />
                   Añadir producto
                 </button>
@@ -180,6 +204,8 @@ const VerPresupuesto = () => {
                       <th>Tipo</th>
                       <th>Nombre</th>
                       <th>Precio</th>
+                      <th>Cantidad</th>
+                      <th>Subtotal</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -190,12 +216,17 @@ const VerPresupuesto = () => {
                         <td>{p.codigo}</td>
                         <td>{p.tipo_nombre}</td>
                         <td>{p.nombre}</td>
-                        <td>${Number(p.precio).toFixed(2)}</td>
+                        <td>${Number(p.preciounitario).toFixed(2)}</td>
+                        <td>{p.cantidad}</td>
+                        <td>${Number(p.subtotal).toFixed(2)}</td>
                         <td className="col-editar">
-                          <FaEdit size={18} />
+                          <FaEdit size={18} onClick={() => {editarObjetoDB(p)}} />
                         </td>
                         <td className="col-eliminar">
-                          <FaTrashAlt size={18} color="#b91c1c" />
+                          <FaTrashAlt size={18} color="#b91c1c" onClick={() => eliminarListaDB(p.pxp_id, tabla, "listar_productos_por_pedido", {
+                            type: "array_with_total_count",
+                            extraParams: { p_pedido_id: Number(id) },
+                          })} />
                         </td>
                       </tr>
                     ))}
@@ -228,10 +259,15 @@ const VerPresupuesto = () => {
       {/* ================= FORM ================= */}
       <Form
         isOpen={formAbierto}
-        onClose={() => setFormAbierto(false)}
-        title="Agregar producto al presupuesto"
+        onClose={() => {
+          setFormAbierto(false);
+          setObjetoEditando(null);
+          setModoEdicion(false);
+          setErrorFormAbierto(false);
+        }}
+        title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto}
-        onSubmit={handleAgregarProducto}
+        onSubmit={modoEdicion ? handleEditarProducto : handleAgregarProducto}
         errorFormAbierto={errorFormAbierto}
         setErrorFormAbierto={setErrorFormAbierto}
         textoErrorFormAbierto={textoErrorFormAbierto}

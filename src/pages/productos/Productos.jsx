@@ -84,13 +84,6 @@ const Productos = () => {
             required: false,
             defaultValue: objetoEditando?.descripcion || "",
           },
-          {
-            name: "precio",
-            label: "Precio",
-            type: "number",
-            required: true,
-            defaultValue: objetoEditando?.precio || "0",
-          },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
@@ -132,7 +125,6 @@ const Productos = () => {
                       <th>Tipo</th>
                       <th>Nombre</th>
                       <th>Descripción</th>
-                      <th>Precio</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -150,7 +142,6 @@ const Productos = () => {
                               : c.descripcion
                             : "—"}
                         </td>
-                        <td>${c.precio}</td>
                         <td className="col-editar">
                           <FaEdit
                             size={19}

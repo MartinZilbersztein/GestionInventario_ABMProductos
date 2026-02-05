@@ -438,13 +438,13 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // ELIMINAR
   // ---------------------------------------------------------------------
-  const eliminarListaDB = async (id, tabla, rpcName = null) => {
+  const eliminarListaDB = async (id, tabla, rpcName = null, rpcConfig = null) => {
     try {
       const { error } = await supabase.from(tabla).delete().eq("id", id);
       if (error) throw error;
 
       if (rpcName) {
-        listarDB(page, null, null, rpcName);
+        listarDB(page, null, null, rpcName, rpcConfig || {});
       } else {
         listarDB(page, tabla);
       }
@@ -501,7 +501,6 @@ export const DBProvider = ({ children }) => {
           id,
           codigo,
           nombre,
-          precio,
           id_tipo,
           tiposproducto (id, nombre),
           tiposproductoxpropiedades (
@@ -543,7 +542,6 @@ export const DBProvider = ({ children }) => {
           id,
           codigo,
           nombre,
-          precio,
           id_tipo,
           tiposproducto (id, nombre),
           tiposproductoxpropiedades (
@@ -581,6 +579,7 @@ export const DBProvider = ({ children }) => {
     pedidoId,
     productoId,
     cantidad,
+    preciounitario,
     propiedadesValores = {},
     elementosSeleccionados = []
   ) => {
@@ -594,6 +593,8 @@ export const DBProvider = ({ children }) => {
           id_pedido: pedidoId,
           id_producto: productoId,
           cantidad,
+          preciounitario,
+          subtotal: cantidad * preciounitario
         })
         .select("id")
         .single();
