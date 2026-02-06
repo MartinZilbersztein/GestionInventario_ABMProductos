@@ -12,13 +12,16 @@ import Atributos from "./pages/atributos/Atributos";
 import Presupuestos from "./pages/presupuestos/Presupuestos";
 import VerPresupuesto from "./pages/verPresupuesto/VerPresupuesto";
 import { DBProvider } from "./contexts/DBContext";
+import Cookies from "universal-cookie";
 
 const App = () => {
-  const usuario = JSON.parse(localStorage.getItem("usuario"));
+  const cookies = new Cookies();
+  const SID = cookies.get("SID");
+
   return (
     <Routes>
       <Route path="*" element={<Navigate to="/" />} />
-      <Route path="/login" element={usuario ? <Navigate to="/" /> : <Login />} />
+      <Route path="/login" element={<Login />} />
       <Route
         path="/"
         element={

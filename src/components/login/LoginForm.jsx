@@ -3,6 +3,8 @@ import "./LoginForm.css";
 import logochiquito from "../../images/logochiquito.png";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { supabase } from "../../database/supabase";
+import Cookies from "universal-cookie";
 
 const LoginForm = () => {
   const [error, setError] = useState("");
@@ -17,28 +19,24 @@ const LoginForm = () => {
     const nombreEncoded = encodeURIComponent(nombre.trim());
     const contrasenaEncoded = encodeURIComponent(contrasena.trim());
 
-    const url = `https://dmnktrphekovvebeblwb.supabase.co/rest/v1/usuarios?select=*&nombre=eq.${nombreEncoded}&contrasena=eq.${contrasenaEncoded}`;
-
     try {
-      const response = await fetch(url, {
-        method: "GET",
-        headers: {
-          apikey:
-            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtbmt0cnBoZWtvdnZlYmVibHdiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk4ODE1MjYsImV4cCI6MjA3NTQ1NzUyNn0.fjGLe_pyBIBWquyk7iHQqBzTqRWdhaM80eAFb8vaQ8Q",
-          Authorization:
-            "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRtbmt0cnBoZWtvdnZlYmVibHdiIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTk4ODE1MjYsImV4cCI6MjA3NTQ1NzUyNn0.fjGLe_pyBIBWquyk7iHQqBzTqRWdhaM80eAFb8vaQ8Q",
-          "Content-Type": "application/json",
-        },
-      });
-      const data = await response.json();
+      const { data, error } = await supabase.rpc("generarsid", {
+          p_nombre: nombreEncoded,
+          p_password: contrasenaEncoded,
+      })
+
+      if(error) console.error(error)
 
       if (!data || data.length === 0) {
         setError("Error: usuario o contraseña incorrectos");
         return;
       }
 
-      console.log("Usuario encontrado:", data);
-      localStorage.setItem("usuario", JSON.stringify(data[0]));
+      const cookies = new Cookies();
+      cookies.set("SID", data, {
+        path: "/",
+      });
+
       navigate("/"); // redirige al inicio
     } catch (error) {
       setError("Error al consultar Supabase");
