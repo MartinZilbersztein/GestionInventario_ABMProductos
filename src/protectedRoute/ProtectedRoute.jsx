@@ -15,9 +15,6 @@ const ProtectedRoute = ({ children }) => {
           p_sid: SID,
       })
 
-      console.log(data)
-      console.log(error)
-
       if(data.length != 0){
         setAuth(1);
       } else if(error || data.length == 0){

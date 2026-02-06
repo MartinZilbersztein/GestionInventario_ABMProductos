@@ -11,17 +11,15 @@ import Opcionales from "./pages/opcionales/Opcionales";
 import Atributos from "./pages/atributos/Atributos";
 import Presupuestos from "./pages/presupuestos/Presupuestos";
 import VerPresupuesto from "./pages/verPresupuesto/VerPresupuesto";
+import Logout from "./pages/Logout";
 import { DBProvider } from "./contexts/DBContext";
-import Cookies from "universal-cookie";
 
 const App = () => {
-  const cookies = new Cookies();
-  const SID = cookies.get("SID");
-
   return (
     <Routes>
       <Route path="*" element={<Navigate to="/" />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/logout" element={<Logout />} />
       <Route
         path="/"
         element={

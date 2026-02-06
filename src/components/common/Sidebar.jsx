@@ -21,7 +21,7 @@ const {blackImagenAjustes, blackImagenLogOut} = Images;
       </nav>
       <div className="sidebar-bottom">
         <a className="sidebar-item" href="#"><img src={blackImagenAjustes} alt="Ajustes"/>Ajustes</a>
-        <a className="sidebar-item" href="#"><img src={blackImagenLogOut} alt="LogOut"/> Cerrar sesión</a>
+        <a className="sidebar-item" href="/logout"><img src={blackImagenLogOut} alt="LogOut"/> Cerrar sesión</a>
       </div>
     </aside>
   );

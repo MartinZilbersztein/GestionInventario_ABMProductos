@@ -3,7 +3,6 @@ import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import { supabase } from "../../database/supabase.js";
-import { FaTrashAlt } from "react-icons/fa";
 
 const Clientes = () => {
   const [usuarios, setUsuarios] = useState([]);
@@ -25,30 +24,27 @@ const Clientes = () => {
       <Sidebar />
       <main className="app-main">
         <Header title="Usuarios" />
-        <div className="color-line" />
+        <div className="color-line-productos"></div>
         <section className="clientes-section">
           <div className="clientes-container">
-            <div className="clientes-table">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Nombre</th>
-                    <th>Localidad</th>
-                    <th>Contacto</th>
-                    <th>Persona de contacto</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {usuarios.map((c, i) => (
-                    <tr key={i}>
-                      <td>{c.nombre}</td>
-                      <td>{c.localidad}</td>
-                      <td>{c.contacto}</td>
-                      <td>{c.persona_contacto}</td>
+
+            <div className="tabla-estatica tabla-productos">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>ID</th>
+                      <th>Nombre</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {usuarios.map((u, i) => (
+                      <tr key={i}>
+                        <td>{u.id}</td>
+                        <td>{u.nombre}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
             </div>
 
             <div className="clientes-pagination">
