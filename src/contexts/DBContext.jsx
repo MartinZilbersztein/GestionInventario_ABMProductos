@@ -1,6 +1,5 @@
 import { createContext, useContext, useState } from "react";
 import { supabase } from "../database/supabase";
-import { useNavigate } from "react-router-dom";
 
 const DBContext = createContext();
 

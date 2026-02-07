@@ -5,10 +5,13 @@ import Header from "../../components/common/Header";
 import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Clientes = () => {
   const pageSize = 10;
   const tabla = "clientes";
+  const { iconColor } = useTheme();
+
   const {
     lista,
     isLoading,
@@ -119,7 +122,7 @@ const Clientes = () => {
                         <td>{c.contacto}</td>
                         <td>{c.persona_contacto}</td>
                         <td className="col-editar">
-                          <FaEdit size={19} color="black" onClick={() => editarObjetoDB(c)} />
+                          <FaEdit size={19} color={iconColor} onClick={() => editarObjetoDB(c)} />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt

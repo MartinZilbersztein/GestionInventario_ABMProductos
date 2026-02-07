@@ -6,10 +6,13 @@ import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
 import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Productos = () => {
   const pageSize = 10;
   const tabla = "productos";
+  const { iconColor } = useTheme();
+
   const [tiposproducto, setTiposProducto] = useState();
   const {
     lista,
@@ -144,7 +147,7 @@ const Productos = () => {
                         <td className="col-editar">
                           <FaEdit
                             size={19}
-                            color="black"
+                            color={iconColor}
                             onClick={() => editarObjetoDB(c, tabla)}
                           />
                         </td>

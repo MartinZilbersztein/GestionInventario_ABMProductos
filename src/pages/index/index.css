@@ -1,6 +1,5 @@
 /* Page-level styles for Index */
 .app-main{
-  background: #f3f4f6;
   min-height: 100vh;
   padding-top: 0; /* remove extra top gap so header sits flush */
 }
@@ -10,11 +9,11 @@
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
-
+  
   color-scheme: light dark;
   color: rgba(255, 255, 255, 0.87);
   background-color: #242424;
-
+  
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -33,18 +32,13 @@ a:hover {
 html, body {
   height: 100%;
   width: 100%;
+  overflow-x: hidden;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f3f4f6; /* default app background (light gray) */
-}
-
-/* prevent accidental horizontal scroll */
-html, body {
-  overflow-x: hidden;
 }
 
 h1 {

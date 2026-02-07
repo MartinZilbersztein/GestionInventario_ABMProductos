@@ -1,0 +1,46 @@
+body, .app-main, .clientes-container{
+    background-color: #212020 !important;
+}
+
+.dashboard-panel, .app-sidebar, .app-header, .modal, .presupuesto-resumen{
+    background-color: #4c4949 !important;
+}
+
+h1, h2, h3, h4, h5, h6, p, a, span, label, td, tr, th, .header-title{
+    color: white !important;
+}
+
+input:not([type="checkbox"]){
+    font-weight: 600 !important;
+}
+
+.sidebar-icon img, .sidebar-item img{
+    filter: brightness(0) saturate(100%) invert(100%) sepia(8%) saturate(0%) hue-rotate(78deg) brightness(107%) contrast(108%) !important;
+}
+
+.tabla-estatica {
+  background: black !important;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+  overflow-x: auto;
+}
+
+.tabla-estatica th {
+  background: #040404 !important;
+  border-bottom: 2px solid #616264 !important;
+}
+
+.tabla-estatica tbody tr:nth-child(even) {
+  background: #1a1b1b !important;
+}
+
+.tabla-estatica tbody tr:hover td {
+  background: #54595e !important;
+  transition: background-color 0.15s ease;
+}
+
+.tabla-estatica td.col-editar svg:hover,
+.tabla-estatica td.col-eliminar svg:hover {
+  transform: scale(1.15);
+  color: #2563eb;
+}

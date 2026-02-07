@@ -7,10 +7,13 @@ import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext.jsx";
 import SelectSingleAtributo from "../../components/common/SelectSingleAtributo.jsx";
 import { useNavigate } from "react-router-dom";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Presupuestos = () => {
   const pageSize = 10;
   const tabla = "pedidos";
+  const { iconColor } = useTheme();
+
   const navigate = useNavigate();
   const [clientes, setClientes] = useState([]);
   const [confirmDelete, setConfirmDelete] = useState({
@@ -189,7 +192,7 @@ const Presupuestos = () => {
                           />
                         </td>
                         <td className="col-editar">
-                          <FaEdit size={18} onClick={() => editarObjetoDB(p, tabla)} />
+                          <FaEdit color={iconColor} size={18} onClick={() => editarObjetoDB(p, tabla)} />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt

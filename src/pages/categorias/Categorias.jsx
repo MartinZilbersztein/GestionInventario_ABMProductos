@@ -7,10 +7,12 @@ import { useDB } from "../../contexts/DBContext";
 import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
 import ErrorPopup from "../../components/common/ErrorPopup";
 import { useEffect, useState } from "react";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Categorias = () => {
   const pageSize = 10;
   const tabla = "tiposproducto";
+  const { iconColor } = useTheme();
 
   const [atributos, setAtributos] = useState([]);
   const [opcionales, setOpcionales] = useState([]);
@@ -196,7 +198,7 @@ const Categorias = () => {
                         <td className="col-editar">
                           <FaEdit
                             size={19}
-                            color="black"
+                            color={iconColor}
                             onClick={() => {
                               const normalizado = {
                                 ...c,

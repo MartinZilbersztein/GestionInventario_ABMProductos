@@ -8,12 +8,14 @@ import SelectSingleAtributo from "../../components/common/SelectSingleAtributo";
 import { useDB } from "../../contexts/DBContext.jsx";
 import { useParams } from "react-router-dom";
 import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const IVA = 0.21;
 
 const VerPresupuesto = () => {
   const { id } = useParams();
   const pageSize = 10;
+  const { iconColor } = useTheme();
 
   const tabla = "pedidoxproductos";
   const [presupuesto, setPresupuesto] = useState(null);
@@ -220,7 +222,7 @@ const VerPresupuesto = () => {
                         <td>{p.cantidad}</td>
                         <td>${Number(p.subtotal).toFixed(2)}</td>
                         <td className="col-editar">
-                          <FaEdit size={18} onClick={() => {editarObjetoDB(p)}} />
+                          <FaEdit size={18} color={iconColor} onClick={() => {editarObjetoDB(p)}} />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt size={18} color="#b91c1c" onClick={() => eliminarListaDB(p.pxp_id, tabla, "listar_productos_por_pedido", {

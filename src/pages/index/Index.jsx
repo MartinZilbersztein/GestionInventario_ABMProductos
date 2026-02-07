@@ -8,7 +8,7 @@ import '../../components/index/StatCard.css';
 import '../index/index.css';
 const Index = () => {
   return (
-  <div style={{display:'flex', minHeight: '100vh', height: '100vh', width: '100vw', background:'#f3f4f6'}}>
+  <div style={{display:'flex', minHeight: '100vh', height: '100vh', width: '100vw'}}>
       <Sidebar/>
       <main className="app-main" style={{flex:1}}>
         <Header title="Inicio" />

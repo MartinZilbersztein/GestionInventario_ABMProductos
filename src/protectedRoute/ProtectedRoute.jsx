@@ -15,9 +15,9 @@ const ProtectedRoute = ({ children }) => {
           p_sid: SID,
       })
 
-      if(data.length != 0){
+      if(data && data.length != 0){
         setAuth(1);
-      } else if(error || data.length == 0){
+      } else if(error || !data || data.length == 0){
         cookies.remove("SID");
         setAuth(2);
       }

@@ -7,11 +7,13 @@ import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
 import SelectMultipleAtributos from "../../components/common/SelectMultipleAtributos";
 import ErrorPopup from "../../components/common/ErrorPopup";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Opcionales = () => {
   const pageSize = 10;
   const tabla = "elementos";
   const [atributos, setAtributos] = useState([]);
+  const { iconColor } = useTheme();
 
   const {
     lista,
@@ -172,7 +174,7 @@ const Opcionales = () => {
                         <td className="col-editar">
                           <FaEdit
                             size={19}
-                            color="black"
+                            color={iconColor}
                             onClick={() => editarObjetoDB(c, tabla)}
                           />
                         </td>

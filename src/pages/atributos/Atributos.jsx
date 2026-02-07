@@ -7,10 +7,12 @@ import { FaEdit, FaTrashAlt } from "react-icons/fa";
 import Form from "../../components/common/Form";
 import { useDB } from "../../contexts/DBContext";
 import ErrorPopup from "../../components/common/ErrorPopup";
+import { useTheme } from "../../contexts/ThemeContext";
 
 const Atributos = () => {
   const pageSize = 10;
   const tabla = "propiedades";
+  const { iconColor } = useTheme();
 
   const {
     lista,
@@ -182,7 +184,7 @@ const Atributos = () => {
                         <td className="col-editar">
                           <FaEdit
                             size={19}
-                            color="black"
+                            color={iconColor}
                             onClick={() => editarObjetoDB(c, tabla)}
                           />
                         </td>
