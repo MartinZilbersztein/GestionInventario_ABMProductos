@@ -267,6 +267,11 @@
   width: 100px; /* Precio */
 }
 
+.tabla-estatica.tabla-presupuesto table th:nth-child(7),
+.tabla-estatica.tabla-presupuesto table td:nth-child(7) {
+  width: 100px; /* Propiedades */
+}
+
 /* Centrar ícono en el td */
 .tabla-presupuestos td.col-verMas {
   text-align: center; /* centra horizontalmente */

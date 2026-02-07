@@ -14,6 +14,7 @@ const Form = ({
   objetoEditando,
   textoErrorFormAbierto,
   setTextoErrorFormAbierto,
+  botonTexto = "Guardar",
   rpcName = null,
 }) => {
   // =====================================================
@@ -299,7 +300,7 @@ const Form = ({
               Cancelar
             </button>
             <button type="submit" className="btn btn-primary" disabled={!hayCambios}>
-              Guardar
+              {botonTexto}
             </button>
           </div>
         </form>

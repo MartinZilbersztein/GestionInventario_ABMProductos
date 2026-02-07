@@ -9,6 +9,7 @@ import { useDB } from "../../contexts/DBContext.jsx";
 import { useParams } from "react-router-dom";
 import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
 import { useTheme } from "../../contexts/ThemeContext";
+import { supabase } from "../../database/supabase.js";
 
 const IVA = 0.21;
 
@@ -40,6 +41,7 @@ const VerPresupuesto = () => {
     modoEdicion,
     setModoEdicion,
     eliminarListaDB,
+    eliminarListaDBcampo,
     formAbierto,
     setFormAbierto
   } = useDB();
@@ -83,6 +85,7 @@ const VerPresupuesto = () => {
     return { cantidad, subtotal, total };
   }, [lista]);
 
+  const [formAbierto2, setFormAbierto2] = useState(false);
   const totalPages = Math.ceil(totalCount / pageSize);
 
   // =====================================================
@@ -120,10 +123,42 @@ const VerPresupuesto = () => {
     },
   ];
 
-  const handleAgregarProducto = async (payload) => {
-    const { producto_id, cantidad, preciounitario } = payload;
+  let [productoForm, setProductoForm] = useState(null);
+  let [fieldsAgregarProducto2, setFieldsAgregarProducto2] = useState([]);
 
-    await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), {}, []);
+  async function openAgregarProducto2(payload){
+    setFormAbierto(false);
+    setFormAbierto2(true);
+    
+    const { data } = await supabase.rpc("obtener_propiedades", {
+      p_id: payload.producto_id
+    });
+
+
+    for(let propiedad of data){
+      setFieldsAgregarProducto2([...fieldsAgregarProducto2, {
+        name: propiedad.id,
+        required: false,
+        noLabel: true,
+        label: propiedad.nombre,
+        customRender: ({ value, onChange }) => (
+        <SelectSingleAtributo
+          label={propiedad.nombre}
+          atributos={propiedad.valores_posibles.map(n => ({nombre: n, id: n}))}
+          value={value}
+          onChange={onChange}
+        />
+      ),
+      }]);
+    }
+
+    setProductoForm(payload);
+  }
+
+  const handleAgregarProducto = async (propiedades) => {
+    const { producto_id, cantidad, preciounitario } = productoForm;
+
+    await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), propiedades, []);
 
     await listarDB(1, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
@@ -131,13 +166,49 @@ const VerPresupuesto = () => {
     });
   };
 
-  const handleEditarProducto = async (payload) => {
-    eliminarListaDB(objetoEditando?.pxp_id || "", tabla, "listar_productos_por_pedido", {
+  const handleEditarProducto = async (propiedades) => {
+    await supabase.rpc("eliminar_pxp", {
+      pxp_id: objetoEditando.pxp_id
+    });
+
+    listarDB(null, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
-    await handleAgregarProducto(payload);
+
+    await handleAgregarProducto(propiedades);
   };
+
+  const handleEliminarProducto = async (p) => {
+    await supabase.rpc("eliminar_pxp", {
+      pxp_id: p.pxp_id
+    });
+
+    eliminarListaDB(p.pxp_id || "", tabla, "listar_productos_por_pedido", {
+      type: "array_with_total_count",
+      extraParams: { p_pedido_id: Number(id) },
+    });
+  };
+
+  const organizarListaPorIDs = l =>
+    l.reduce((acc, {id, ...obj}) => {
+      acc[id] ??= [];
+      acc[id].push({...obj, id});
+      return acc;
+    }, {});
+
+  function listaDePropiedades(producto){
+    let str = "";
+
+    for(const p of producto){
+      if(!p.prop_nombre) continue; // El producto no tiene propiedades
+      str += p.prop_nombre +  ": " + p.valor + "\n";
+    }
+
+    return str || "N/A";
+  }
+
+  const listaOrganizada = organizarListaPorIDs(lista);
 
   // =====================================================
   // RENDER
@@ -179,7 +250,7 @@ const VerPresupuesto = () => {
               </div>
 
               <div className="resumen-col total">
-                <span className="resumen-label">Total con IVA</span>
+                <span className="resumen-label">Total con IVA (21%)</span>
                 <span className="resumen-value">${resumen.total.toLocaleString("es-AR")}</span>
               </div>
             </div>
@@ -208,30 +279,31 @@ const VerPresupuesto = () => {
                       <th>Precio</th>
                       <th>Cantidad</th>
                       <th>Subtotal</th>
+                      <th>Propiedades</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {lista.map((p, i) => (
-                      <tr key={i}>
+                    {Object.keys(listaOrganizada).map((id, i) => {
+                      let p = listaOrganizada[id][0];
+
+                      return <tr key={i}>
                         <td>{p.codigo}</td>
                         <td>{p.tipo_nombre}</td>
                         <td>{p.nombre}</td>
                         <td>${Number(p.preciounitario).toFixed(2)}</td>
                         <td>{p.cantidad}</td>
                         <td>${Number(p.subtotal).toFixed(2)}</td>
+                        <td>{listaDePropiedades(listaOrganizada[id])}</td>
                         <td className="col-editar">
-                          <FaEdit size={18} color={iconColor} onClick={() => {editarObjetoDB(p)}} />
+                          <FaEdit size={18} color={iconColor} onClick={() => editarObjetoDB(p)} />
                         </td>
                         <td className="col-eliminar">
-                          <FaTrashAlt size={18} color="#b91c1c" onClick={() => eliminarListaDB(p.pxp_id, tabla, "listar_productos_por_pedido", {
-                            type: "array_with_total_count",
-                            extraParams: { p_pedido_id: Number(id) },
-                          })} />
+                          <FaTrashAlt size={18} color="#b91c1c" onClick={() => handleEliminarProducto(p) } />
                         </td>
                       </tr>
-                    ))}
+                    })}
                   </tbody>
                 </table>
               )}
@@ -263,12 +335,32 @@ const VerPresupuesto = () => {
         isOpen={formAbierto}
         onClose={() => {
           setFormAbierto(false);
-          setObjetoEditando(null);
-          setModoEdicion(false);
           setErrorFormAbierto(false);
         }}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto}
+        onSubmit={openAgregarProducto2}
+        errorFormAbierto={errorFormAbierto}
+        setErrorFormAbierto={setErrorFormAbierto}
+        textoErrorFormAbierto={textoErrorFormAbierto}
+        setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+        botonTexto="Siguiente"
+      />
+
+      {/* ================= FORM ================= */}
+      <Form
+        isOpen={formAbierto2}
+        onClose={() => {
+          setFormAbierto(false);
+          setFormAbierto2(false);
+          setProductoForm(null);
+          setObjetoEditando(null);
+          setModoEdicion(false);
+          setErrorFormAbierto(false);
+          setFieldsAgregarProducto2([]);
+        }}
+        title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
+        fields={fieldsAgregarProducto2}
         onSubmit={modoEdicion ? handleEditarProducto : handleAgregarProducto}
         errorFormAbierto={errorFormAbierto}
         setErrorFormAbierto={setErrorFormAbierto}

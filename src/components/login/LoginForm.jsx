@@ -16,8 +16,8 @@ const LoginForm = () => {
     const nombre = e.target.nombre.value;
     const contrasena = e.target.contrasena.value;
 
-    const nombreEncoded = encodeURIComponent(nombre.trim());
-    const contrasenaEncoded = encodeURIComponent(contrasena.trim());
+    const nombreEncoded = nombre.trim();
+    const contrasenaEncoded = contrasena.trim();
 
     try {
       const { data, error } = await supabase.rpc("generarsid", {

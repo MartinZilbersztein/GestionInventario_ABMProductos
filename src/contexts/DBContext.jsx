@@ -457,6 +457,15 @@ export const DBProvider = ({ children }) => {
     }
   };
 
+  const eliminarListaDBcampo = async (campo, id, tabla) => {
+    try {
+      const { error } = await supabase.from(tabla).delete().eq(campo, id);
+      if (error) throw error;
+    } catch (e) {
+      console.error("Error eliminar campo:", e);
+    }
+  };
+
   // ---------------------------------------------------------------------
   // TRAER TABLA COMPLETA (para selects)
   // ---------------------------------------------------------------------
@@ -610,7 +619,6 @@ export const DBProvider = ({ children }) => {
       // 2. Insertar propiedades en pedidosxpropiedades
       if (Object.keys(propiedadesValores).length > 0) {
         const filasPropiedades = Object.entries(propiedadesValores).map(([idPropiedad, valor]) => ({
-          id_pedido: pedidoId,
           id_pedidoxproducto: pedidoXProductoId,
           id_propiedad: Number(idPropiedad),
           valor,
@@ -676,6 +684,7 @@ export const DBProvider = ({ children }) => {
         actualizarObjeto,
         actualizarTipoProducto,
         eliminarListaDB,
+        eliminarListaDBcampo,
         editarObjetoDB,
         traerDatosTabla,
         nuevoObjetoDB,

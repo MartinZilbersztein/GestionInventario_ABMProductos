@@ -48,3 +48,16 @@ id	501
 producto_id	50
 atributo_tipo_producto_id	11 (material)
 valor	madera
+
+
+
+-----
+plantilla RPC:
+create or replace function :_$__"#$:$"(p_id bigint)
+returns table(id bigint, nombre text, valores_posibles jsonb)
+as $$
+select propiedades.id, propiedades.nombre, propiedades.valores_posibles from productos p
+left join tiposproductoxpropiedades tpxp on p.id_tipo=tpxp.id_tipoproducto
+left join propiedades on propiedades.id=tpxp.id_propiedad
+where p.id=p_id
+$$ language sql
