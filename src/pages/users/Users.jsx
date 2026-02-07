@@ -1,23 +1,25 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import "../clientes/Clientes.css";
 import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
-import { supabase } from "../../database/supabase.js";
+import { useDB } from "../../contexts/DBContext";
 
 const Clientes = () => {
-  const [usuarios, setUsuarios] = useState([]);
-
+  const {
+    page,
+    setPage,
+    totalCount,
+    lista,
+    listarDB,
+  } = useDB();
+  
+  const pageSize = 10;
+  const totalPages = Math.ceil(totalCount / pageSize);
+  const tabla = "usuarios";
+  
   useEffect(() => {
-    const listarUsuarios = async () => {
-      const { data, error } = await supabase.from("usuarios").select("*");
-      if (error) {
-        console.error("Error al obtener clientes:", error);
-      } else {
-        setUsuarios(data);
-      }
-    };
-    listarUsuarios();
-  }, []);
+    listarDB(page, tabla);
+  }, [page]);
 
   return (
     <div className="clientes-page">
@@ -37,7 +39,7 @@ const Clientes = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {usuarios.map((u, i) => (
+                    {lista.map((u, i) => (
                       <tr key={i}>
                         <td>{u.id}</td>
                         <td>{u.nombre}</td>
@@ -48,9 +50,25 @@ const Clientes = () => {
             </div>
 
             <div className="clientes-pagination">
-              <button className="btn btn-secondary">Anterior</button>
-              <span>Página 1 de 5</span>
-              <button className="btn btn-secondary">Siguiente</button>
+              <button
+                className={page === 1 ? "disabled" : "enabled"}
+                onClick={() => setPage((p) => Math.max(p - 1, 1))}
+                disabled={page === 1}
+              >
+                Anterior
+              </button>
+
+              <span>
+                Página {page} de {totalPages || 1}
+              </span>
+
+              <button
+                className={page === totalPages ? "disabled" : "enabled"}
+                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
+                disabled={page === totalPages}
+              >
+                Siguiente
+              </button>
             </div>
           </div>
         </section>
