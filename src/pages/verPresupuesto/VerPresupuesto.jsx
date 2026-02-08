@@ -130,21 +130,22 @@ const VerPresupuesto = () => {
 
   async function openAgregarProducto2(payload){
     setFormAbierto(false);
+
+    const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", objetoEditando.pxp_id);
     
     setData((await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
-    })).data);
-    
-    // console.log(objetoEditando)
-    
-    // await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto")
+    })).data.map(el => ({
+      ...el,
+      valor: resp.filter(a => a.id_propiedad == el.id)[0].valor
+    })));
     
     setProductoForm(payload);
   }
   
   useEffect(() => {
     if(!data) return;
-
+    
     setFieldsAgregarProducto2(
       data.map(propiedad => (
         {
@@ -152,10 +153,11 @@ const VerPresupuesto = () => {
           required: true,
           noLabel: !propiedad.valores_posibles.includes("Personalizado"),
           label: propiedad.nombre,
+          defaultValue: propiedad.valor || "",
           customRender: propiedad.valores_posibles.includes("Personalizado") ? null : ({ value, onChange }) => (
             <SelectSingleAtributo
             label={propiedad.nombre}
-            atributos={propiedad.valores_posibles.map((n, i) => ({nombre: n, id: i}))}
+            atributos={propiedad.valores_posibles.map(n => ({nombre: n, id: n}))}
             value={value}
             onChange={onChange}
             />
