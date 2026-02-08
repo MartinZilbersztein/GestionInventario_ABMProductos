@@ -123,37 +123,51 @@ const VerPresupuesto = () => {
     },
   ];
 
-  let [productoForm, setProductoForm] = useState(null);
-  let [fieldsAgregarProducto2, setFieldsAgregarProducto2] = useState([]);
+  const [productoForm, setProductoForm] = useState(null);
+  const [fieldsAgregarProducto2, setFieldsAgregarProducto2] = useState([]);
+
+  const [data, setData] = useState(null);
 
   async function openAgregarProducto2(payload){
     setFormAbierto(false);
-    setFormAbierto2(true);
     
-    const { data } = await supabase.rpc("obtener_propiedades", {
+    setData((await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
-    });
-
-
-    for(let propiedad of data){
-      setFieldsAgregarProducto2([...fieldsAgregarProducto2, {
-        name: propiedad.id,
-        required: false,
-        noLabel: true,
-        label: propiedad.nombre,
-        customRender: ({ value, onChange }) => (
-        <SelectSingleAtributo
-          label={propiedad.nombre}
-          atributos={propiedad.valores_posibles.map(n => ({nombre: n, id: n}))}
-          value={value}
-          onChange={onChange}
-        />
-      ),
-      }]);
-    }
-
+    })).data);
+    
+    // console.log(objetoEditando)
+    
+    // await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto")
+    
     setProductoForm(payload);
   }
+  
+  useEffect(() => {
+    if(!data) return;
+
+    setFieldsAgregarProducto2(
+      data.map(propiedad => (
+        {
+          name: propiedad.id,
+          required: true,
+          noLabel: !propiedad.valores_posibles.includes("Personalizado"),
+          label: propiedad.nombre,
+          customRender: propiedad.valores_posibles.includes("Personalizado") ? null : ({ value, onChange }) => (
+            <SelectSingleAtributo
+            label={propiedad.nombre}
+            atributos={propiedad.valores_posibles.map((n, i) => ({nombre: n, id: i}))}
+            value={value}
+            onChange={onChange}
+            />
+          ),
+        }
+      ))
+    );
+  }, [data]);
+
+  useEffect(() => {
+    if(data && fieldsAgregarProducto2.length === data.length && !formAbierto2) setFormAbierto2(true);
+  }, [fieldsAgregarProducto2]);
 
   const handleAgregarProducto = async (propiedades) => {
     const { producto_id, cantidad, preciounitario } = productoForm;
@@ -358,6 +372,7 @@ const VerPresupuesto = () => {
           setModoEdicion(false);
           setErrorFormAbierto(false);
           setFieldsAgregarProducto2([]);
+          setData(null);
         }}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto2}

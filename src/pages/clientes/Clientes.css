@@ -223,10 +223,6 @@
 .tabla-presupuestos td:nth-child(3) {
   width: 200px;
 }
-.tabla-presupuestos th:nth-child(4),
-.tabla-presupuestos td:nth-child(4) {
-  width: 165px;
-}
 .tabla-presupuestos th:nth-child(5),
 .tabla-presupuestos td:nth-child(5) {
   width: 120px;
@@ -254,7 +250,7 @@
 
 .tabla-estatica.tabla-presupuesto table th:nth-child(4),
 .tabla-estatica.tabla-presupuesto table td:nth-child(4) {
-  width: 200px; /* Atributos */
+  width: 50px; /* Atributos */
 }
 
 .tabla-estatica.tabla-presupuesto table th:nth-child(5),
@@ -269,7 +265,8 @@
 
 .tabla-estatica.tabla-presupuesto table th:nth-child(7),
 .tabla-estatica.tabla-presupuesto table td:nth-child(7) {
-  width: 100px; /* Propiedades */
+  width: 200px; /* Propiedades */
+  white-space: pre-line;
 }
 
 /* Centrar ícono en el td */

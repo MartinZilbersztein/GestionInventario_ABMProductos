@@ -290,6 +290,7 @@ const Form = ({
                   type={field.type || "text"}
                   value={formValues[field.name] ?? ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
+                  {...(field.type === "number" && {min: "0"})}
                 />
               )}
             </div>
