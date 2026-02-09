@@ -74,10 +74,11 @@ const VerPresupuesto = () => {
   // RESUMEN
   // =====================================================
   const resumen = useMemo(() => {
-    const cantidad = new Set(lista.map(r => r.id)).size;
+    const cantidad = new Set(lista.map(r => r.pxp_id)).size;
+    console.log([...new Map(lista.map(p => [p.pxp_id, p])).values()])
 
-    const subtotal = lista.reduce((acc, p) => {
-      const precioBase = Number(p.preciounitario ?? 0);
+    const subtotal = [...new Map(lista.map(p => [p.pxp_id, p])).values()].reduce((acc, p) => {
+      const precioBase = Number(p.subtotal ?? 0);
       return acc + precioBase;
     }, 0);
 
@@ -235,7 +236,6 @@ const VerPresupuesto = () => {
   }
 
   const listaOrganizada = organizarListaPorIDs(lista);
-  console.log(listaOrganizada)
 
   // =====================================================
   // RENDER
