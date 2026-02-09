@@ -131,7 +131,7 @@ const VerPresupuesto = () => {
   async function openEditarProducto2(payload){
     setFormAbierto(false);
 
-    const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", payload.pxp_id);
+    const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", objetoEditando.pxp_id);
     
     setData((await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
@@ -217,9 +217,9 @@ const VerPresupuesto = () => {
   };
 
   const organizarListaPorIDs = l =>
-    l.reduce((acc, {id, ...obj}) => {
-      acc[id] ??= [];
-      acc[id].push({...obj, id});
+    l.reduce((acc, {pxp_id, ...obj}) => {
+      acc[pxp_id] ??= [];
+      acc[pxp_id].push({...obj, pxp_id});
       return acc;
     }, {});
 
@@ -235,6 +235,7 @@ const VerPresupuesto = () => {
   }
 
   const listaOrganizada = organizarListaPorIDs(lista);
+  console.log(listaOrganizada)
 
   // =====================================================
   // RENDER

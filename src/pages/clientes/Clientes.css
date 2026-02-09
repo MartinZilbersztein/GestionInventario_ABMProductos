@@ -254,7 +254,7 @@
 
 .tabla-estatica.tabla-presupuesto table th:nth-child(4),
 .tabla-estatica.tabla-presupuesto table td:nth-child(4) {
-  width: 50px; /* Atributos */
+  width: 100px; /* Atributos */
 }
 
 .tabla-estatica.tabla-presupuesto table th:nth-child(5),
