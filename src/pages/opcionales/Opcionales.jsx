@@ -156,7 +156,6 @@ const Opcionales = () => {
                     <tr>
                       <th>Nombre</th>
                       <th>Atributos</th>
-                      <th>Precio</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -170,7 +169,6 @@ const Opcionales = () => {
                             ? c.propiedades.map((a) => a.nombre).join(", ")
                             : "-"}
                         </td>
-                        <td>${c.precio ?? "-"}</td>
                         <td className="col-editar">
                           <FaEdit
                             size={19}

@@ -74,7 +74,7 @@ const VerPresupuesto = () => {
   // RESUMEN
   // =====================================================
   const resumen = useMemo(() => {
-    const cantidad = lista.length;
+    const cantidad = new Set(lista.map(r => r.id)).size;
 
     const subtotal = lista.reduce((acc, p) => {
       const precioBase = Number(p.preciounitario ?? 0);
@@ -128,10 +128,10 @@ const VerPresupuesto = () => {
 
   const [data, setData] = useState(null);
 
-  async function openAgregarProducto2(payload){
+  async function openEditarProducto2(payload){
     setFormAbierto(false);
 
-    const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", objetoEditando.pxp_id);
+    const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", payload.pxp_id);
     
     setData((await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
@@ -139,6 +139,16 @@ const VerPresupuesto = () => {
       ...el,
       valor: resp.filter(a => a.id_propiedad == el.id)[0].valor
     })));
+    
+    setProductoForm(payload);
+  }
+
+  async function openAgregarProducto2(payload){
+    setFormAbierto(false);
+    
+    setData((await supabase.rpc("obtener_propiedades", {
+      p_id: payload.producto_id
+    })).data);
     
     setProductoForm(payload);
   }
@@ -355,7 +365,7 @@ const VerPresupuesto = () => {
         }}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto}
-        onSubmit={openAgregarProducto2}
+        onSubmit={modoEdicion ? openEditarProducto2 : openAgregarProducto2}
         errorFormAbierto={errorFormAbierto}
         setErrorFormAbierto={setErrorFormAbierto}
         textoErrorFormAbierto={textoErrorFormAbierto}
