@@ -106,8 +106,9 @@
 
 /* --- Columnas Editar y Eliminar universales --- */
 .tabla-estatica th.col-editar,
+.tabla-estatica th.col-añadir,
 .tabla-estatica td.col-editar {
-  width: 50px; /* ancho fijo */
+  width: 50px !important; /* ancho fijo */
   text-align: center;
   padding-left: 4px;
   padding-right: 4px;
@@ -128,12 +129,16 @@
 
 /* --- Íconos --- */
 .tabla-estatica td.col-editar svg,
+.tabla-estatica td.col-añadir svg,
 .tabla-estatica td.col-eliminar svg {
   cursor: pointer;
   transition: transform 0.15s ease, color 0.15s ease;
+  text-align: center; /* centra horizontalmente */
+  vertical-align: middle; /* centra verticalmente */
 }
 
 .tabla-estatica td.col-editar svg:hover,
+.tabla-estatica td.col-añadir svg:hover,
 .tabla-estatica td.col-eliminar svg:hover {
   transform: scale(1.15);
   color: #2563eb;

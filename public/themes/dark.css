@@ -6,7 +6,7 @@ body, .app-main, .clientes-container{
     background-color: #4c4949 !important;
 }
 
-h1, h2, h3, h4, h5, h6, p, a, span, label, td, tr, th, .header-title{
+h1, h2, h3, h4, h5, h6, p:not(.alert-danger), a, span, label, td, tr, th, .header-title{
     color: white !important;
 }
 
@@ -40,6 +40,7 @@ input:not([type="checkbox"]){
 }
 
 .tabla-estatica td.col-editar svg:hover,
+.tabla-estatica td.col-añadir svg:hover,
 .tabla-estatica td.col-eliminar svg:hover {
   transform: scale(1.15);
   color: #2563eb;

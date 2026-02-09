@@ -457,15 +457,6 @@ export const DBProvider = ({ children }) => {
     }
   };
 
-  const eliminarListaDBcampo = async (campo, id, tabla) => {
-    try {
-      const { error } = await supabase.from(tabla).delete().eq(campo, id);
-      if (error) throw error;
-    } catch (e) {
-      console.error("Error eliminar campo:", e);
-    }
-  };
-
   // ---------------------------------------------------------------------
   // TRAER TABLA COMPLETA (para selects)
   // ---------------------------------------------------------------------
@@ -684,7 +675,6 @@ export const DBProvider = ({ children }) => {
         actualizarObjeto,
         actualizarTipoProducto,
         eliminarListaDB,
-        eliminarListaDBcampo,
         editarObjetoDB,
         traerDatosTabla,
         nuevoObjetoDB,
