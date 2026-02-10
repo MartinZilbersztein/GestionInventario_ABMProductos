@@ -41,12 +41,29 @@ const VerPresupuesto = () => {
     setObjetoEditando,
     modoEdicion,
     setModoEdicion,
-    eliminarListaDB,
     formAbierto,
     setFormAbierto
   } = useDB();
 
   const [opcionales, setOpcionales] = useState([]);
+  const [listaOrganizada, setListaOrganizada] = useState({});
+  useEffect(() => {
+    if(!lista) return;
+
+    setListaOrganizada(obtenerOpcionalesDeLista(organizarListaPorIDs(lista)));
+  }, [lista, opcionales]);
+
+  // Solicitar otra vez los datos de la bd para actualizarlos en la tabla
+  async function refrescar(){
+    await listarDB(1, null, null, "listar_productos_por_pedido", {
+      type: "array_with_total_count",
+      extraParams: { p_pedido_id: Number(id) },
+    });
+
+    setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
+      p_id: id
+    })).data);
+  }
   
   // =====================================================
   // CARGA INICIAL
@@ -60,14 +77,7 @@ const VerPresupuesto = () => {
       const pres = await traerPresupuestoPorId(id);
       setPresupuesto(pres);
 
-      await listarDB(1, null, null, "listar_productos_por_pedido", {
-        type: "array_with_total_count",
-        extraParams: { p_pedido_id: Number(id) },
-      });
-
-      setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
-        p_id: id
-      })).data);
+      await refrescar();
 
       const productosDisponibles = await traerDatosTabla("productos");
       setProductos(productosDisponibles);
@@ -236,10 +246,7 @@ const VerPresupuesto = () => {
       }
     }
 
-    await listarDB(1, null, null, "listar_productos_por_pedido", {
-      type: "array_with_total_count",
-      extraParams: { p_pedido_id: Number(id) },
-    });
+    await refrescar();
   }
   
   useEffect(() => {
@@ -305,26 +312,14 @@ const VerPresupuesto = () => {
     const { producto_id, cantidad, preciounitario } = productoForm;
     
     await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), propiedades, []);
-    
-    await listarDB(1, null, null, "listar_productos_por_pedido", {
-      type: "array_with_total_count",
-      extraParams: { p_pedido_id: Number(id) },
-    });
-
-    setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
-      p_id: id
-    })).data);
+    await refrescar();
   };
   
   const handleEditarProducto = async (propiedades) => {
     const { cantidad, preciounitario } = productoForm;
 
     await editarProductoEnPresupuesto(Number(objetoEditando.pxp_id), Number(cantidad), Number(preciounitario), propiedades);
-    
-    await listarDB(1, null, null, "listar_productos_por_pedido", {
-      type: "array_with_total_count",
-      extraParams: { p_pedido_id: Number(id) },
-    });
+    await refrescar();
   };
 
   const handleEliminarProducto = async (p) => {
@@ -332,10 +327,16 @@ const VerPresupuesto = () => {
       pxp_id: p.pxp_id
     });
 
-    eliminarListaDB(p.pxp_id || "", tabla, "listar_productos_por_pedido", {
-      type: "array_with_total_count",
-      extraParams: { p_pedido_id: Number(id) },
+    await refrescar();
+  };
+
+  const handleEliminarOpcional = async (o) => {
+    await supabase.rpc("eliminar_opcional_de_presupuesto", {
+      pxp_id: o.pxp_id,
+      e_id: o.id
     });
+
+    await refrescar();
   };
 
   const organizarListaElementosPorIDs = l =>
@@ -371,14 +372,6 @@ const VerPresupuesto = () => {
     return l;
   }
 
-  const [listaOrganizada, setListaOrganizada] = useState({});
-  useEffect(() => {
-    if(!lista) return;
-
-    setListaOrganizada(obtenerOpcionalesDeLista(organizarListaPorIDs(lista)));
-  }, [lista, opcionales]);
-
-  console.log(listaOrganizada)
 
   // =====================================================
   // RENDER
@@ -493,7 +486,7 @@ const VerPresupuesto = () => {
                               <FaEdit size={18} color={iconColor} /*onClick={() => editarObjetoDB(p)}*/ />
                             </td>
                             <td className="col-eliminar">
-                              <FaTrashAlt size={18} color="#b91c1c" /*onClick={() => handleEliminarProducto(p) }*/ />
+                              <FaTrashAlt size={18} color="#b91c1c" onClick={async() => await handleEliminarOpcional(o) } />
                             </td>
                             <td></td>
                           </tr>
