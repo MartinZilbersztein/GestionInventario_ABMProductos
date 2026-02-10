@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import "../clientes/Clientes.css";
 import "./VerPresupuesto.css";
 import Sidebar from "../../components/common/Sidebar";
@@ -35,6 +35,7 @@ const VerPresupuesto = () => {
     limpiarLista,
     traerDatosTabla,
     agregarProductoAlPresupuesto,
+    editarProductoEnPresupuesto,
     editarObjetoDB,
     objetoEditando,
     setObjetoEditando,
@@ -44,6 +45,8 @@ const VerPresupuesto = () => {
     formAbierto,
     setFormAbierto
   } = useDB();
+
+  const [opcionales, setOpcionales] = useState([]);
   
   // =====================================================
   // CARGA INICIAL
@@ -62,6 +65,10 @@ const VerPresupuesto = () => {
         extraParams: { p_pedido_id: Number(id) },
       });
 
+      setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
+        p_id: id
+      })).data);
+
       const productosDisponibles = await traerDatosTabla("productos");
       setProductos(productosDisponibles);
     };
@@ -75,14 +82,14 @@ const VerPresupuesto = () => {
   const resumen = useMemo(() => {
     const cantidad = new Set(lista.map(r => r.pxp_id)).size;
 
-    const subtotal = [...new Map(lista.map(p => [p.pxp_id, p])).values()].reduce((acc, p) => {
-      const precioBase = Number(p.subtotal ?? 0);
+    let subtotal = [...new Map(lista.map(p => [p.pxp_id, p])).values(), ...opcionales].reduce((acc, p) => {
+      const precioBase = Number(p.subtotal ?? p.preciounitario ?? 0);
       return acc + precioBase;
     }, 0);
 
     const total = subtotal * (1 + IVA);
     return { cantidad, subtotal, total };
-  }, [lista]);
+  }, [lista, opcionales]);
 
   const [formAbierto2, setFormAbierto2] = useState(false);
   const [formOpcionalAbierto, setFormOpcionalAbierto] = useState(false);
@@ -212,9 +219,6 @@ const VerPresupuesto = () => {
   }, [fieldsAgregarProductoOpcional2, productoForm]);
 
   async function handleAgregarOpcional(propiedades, esBooleano=false){
-    console.log(propiedades)
-    console.log(productoForm)
-
     await supabase.from("pedidosxelementos").insert({
       id_elemento: productoForm.elemento_id,
       id_pedidoxproducto: productoForm.pxp_id,
@@ -231,6 +235,11 @@ const VerPresupuesto = () => {
         });
       }
     }
+
+    await listarDB(1, null, null, "listar_productos_por_pedido", {
+      type: "array_with_total_count",
+      extraParams: { p_pedido_id: Number(id) },
+    });
   }
   
   useEffect(() => {
@@ -294,26 +303,24 @@ const VerPresupuesto = () => {
 
   const handleAgregarProducto = async (propiedades) => {
     const { producto_id, cantidad, preciounitario } = productoForm;
-
+    
     await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), propiedades, []);
-
+    
     await listarDB(1, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
   };
-
+  
   const handleEditarProducto = async (propiedades) => {
-    await supabase.rpc("eliminar_pxp", {
-      pxp_id: objetoEditando.pxp_id
-    });
+    const { cantidad, preciounitario } = productoForm;
 
-    listarDB(null, null, null, "listar_productos_por_pedido", {
+    await editarProductoEnPresupuesto(Number(objetoEditando.pxp_id), Number(cantidad), Number(preciounitario), propiedades);
+    
+    await listarDB(1, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
-
-    await handleAgregarProducto(propiedades);
   };
 
   const handleEliminarProducto = async (p) => {
@@ -344,8 +351,17 @@ const VerPresupuesto = () => {
 
     return str || "N/A";
   }
+  
+  const obtenerOpcionalesDeLista = l => {
+    for(const pxp_id of Object.keys(l)){
+      l[pxp_id].elementos = opcionales.filter(o => o.pxp_id == pxp_id);
+    }
 
-  const listaOrganizada = organizarListaPorIDs(lista);
+    return l;
+  }
+
+  const listaOrganizada = obtenerOpcionalesDeLista(organizarListaPorIDs(lista));
+  console.log(listaOrganizada)
 
   // =====================================================
   // RENDER
@@ -418,15 +434,15 @@ const VerPresupuesto = () => {
                       <th>Subtotal</th>
                       <th>Propiedades</th>
                       <th className="col-editar">Editar</th>
-                      <th className="col-añadir">Opcional</th>
                       <th className="col-eliminar">Eliminar</th>
+                      <th className="col-añadir">Opcional</th>
                     </tr>
                   </thead>
                   <tbody>
                     {Object.keys(listaOrganizada).map((id, i) => {
                       let p = listaOrganizada[id][0];
 
-                      return <tr key={i}>
+                      return <Fragment key={i}><tr>
                         <td>{p.codigo}</td>
                         <td>{p.tipo_nombre}</td>
                         <td>{p.nombre}</td>
@@ -437,14 +453,34 @@ const VerPresupuesto = () => {
                         <td className="col-editar">
                           <FaEdit size={18} color={iconColor} onClick={() => editarObjetoDB(p)} />
                         </td>
-                        <td className="col-añadir col-editar"> {/* Le puse col-editar para que quede centrado */}
-                          <FaPlus size={18} color="#63dc97" onClick={async() => await añadirOpcionalForm(p)} />
-                        </td>
                         <td className="col-eliminar">
                           <FaTrashAlt size={18} color="#b91c1c" onClick={() => handleEliminarProducto(p) } />
                         </td>
+                        <td className="col-añadir col-editar"> {/* Le puse col-editar para que quede centrado */}
+                          <FaPlus size={18} color="#63dc97" onClick={async() => await añadirOpcionalForm(p)} />
+                        </td>
                       </tr>
-                    })}
+                      {
+                        listaOrganizada[id].elementos.map((o, i) => <tr key={i}>
+                          <td>╚</td>
+                          <td>Producto opcional</td>
+                          <td>{o.nombre}</td>
+                          <td>${Number(o.preciounitario).toFixed(2)}</td>
+                          <td>1</td>
+                          <td>${Number(o.preciounitario).toFixed(2)}</td>
+                          <td>PROPIEDADES</td>
+                          <td className="col-editar">
+                            <FaEdit size={18} color={iconColor} /*onClick={() => editarObjetoDB(p)}*/ />
+                          </td>
+                          <td className="col-eliminar">
+                            <FaTrashAlt size={18} color="#b91c1c" /*onClick={() => handleEliminarProducto(p) }*/ />
+                          </td>
+                        </tr>)
+                      }
+                      </Fragment>
+                    })
+
+                    }
                   </tbody>
                 </table>
               )}

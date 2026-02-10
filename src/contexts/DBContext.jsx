@@ -622,26 +622,64 @@ export const DBProvider = ({ children }) => {
         if (errInsertProp) throw errInsertProp;
       }
 
-      // 3. Insertar elementos en pedidosxelementos
-      if (elementosSeleccionados.length > 0) {
-        const filasElementos = elementosSeleccionados.map((idElemento) => ({
-          id_pedido: pedidoId,
-          id_pedidoxproducto: pedidoXProductoId,
-          id_elemento: idElemento,
-          valor: null, // o el valor que necesites
-        }));
-
-        const { error: errInsertElem } = await supabase
-          .from("pedidosxelementos")
-          .insert(filasElementos);
-
-        if (errInsertElem) throw errInsertElem;
-      }
-
       // Refrescar la lista de productos del presupuesto
       return { success: true, pedidoXProductoId };
     } catch (e) {
       console.error("Error agregarProductoAlPresupuesto:", e);
+      setTextoErrorFormAbierto(e.message);
+      setErrorFormAbierto(true);
+      return { success: false };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const editarProductoEnPresupuesto = async (
+    pxpId,
+    cantidad,
+    preciounitario,
+    propiedadesValores = {}
+  ) => {
+    try {
+      setIsLoading(true);
+
+      // 1. Insertar en pedidosxproductos
+      const { error: errInsertProdRelacion } = await supabase
+      .from("pedidoxproductos")
+      .update({
+        cantidad,
+        preciounitario,
+        subtotal: cantidad * preciounitario
+      })
+      .eq("id", pxpId);
+
+      if (errInsertProdRelacion) throw errInsertProdRelacion;
+
+      // 2. Insertar propiedades en pedidosxpropiedades
+      if (Object.keys(propiedadesValores).length > 0) {
+        const filasPropiedades = Object.entries(propiedadesValores).map(([idPropiedad, valor]) => ({
+          id_pedidoxproducto: pxpId,
+          id_propiedad: Number(idPropiedad),
+          valor,
+        }));
+
+        await supabase
+        .from("pedidosxpropiedades")
+        .delete()
+        .eq("id_pedidoxproducto", pxpId)
+        .is("id_elemento", null);
+
+        const { error: errInsertProp } = await supabase
+          .from("pedidosxpropiedades")
+          .insert(filasPropiedades);
+
+        if (errInsertProp) throw errInsertProp;
+      }
+
+      // Refrescar la lista de productos del presupuesto
+      return { success: true, pxpId };
+    } catch (e) {
+      console.error("Error editarProductoEnPresupuesto:", e);
       setTextoErrorFormAbierto(e.message);
       setErrorFormAbierto(true);
       return { success: false };
@@ -683,6 +721,7 @@ export const DBProvider = ({ children }) => {
         traerProductoPorCodigo,
         traerProductoPorId,
         agregarProductoAlPresupuesto,
+        editarProductoEnPresupuesto,
         limpiarLista,
       }}
     >
