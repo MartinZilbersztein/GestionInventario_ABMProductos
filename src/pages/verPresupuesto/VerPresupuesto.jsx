@@ -310,6 +310,10 @@ const VerPresupuesto = () => {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
+
+    setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
+      p_id: id
+    })).data);
   };
   
   const handleEditarProducto = async (propiedades) => {
@@ -334,8 +338,15 @@ const VerPresupuesto = () => {
     });
   };
 
+  const organizarListaElementosPorIDs = l =>
+    l.reduce((acc, {id, ...obj}) => {
+      acc[id] ??= [];
+      acc[id].push({id, ...obj});
+      return acc;
+    }, {});
+
   const organizarListaPorIDs = l =>
-    l.reduce((acc, {pxp_id, ...obj}) => {
+    l.reduce((acc, {pxp_id, elementos, ...obj}) => {
       acc[pxp_id] ??= [];
       acc[pxp_id].push({...obj, pxp_id});
       return acc;
@@ -354,13 +365,19 @@ const VerPresupuesto = () => {
   
   const obtenerOpcionalesDeLista = l => {
     for(const pxp_id of Object.keys(l)){
-      l[pxp_id].elementos = opcionales.filter(o => o.pxp_id == pxp_id);
+      l[pxp_id].elementos = organizarListaElementosPorIDs(opcionales.filter(o => o.pxp_id == pxp_id));
     }
 
     return l;
   }
 
-  const listaOrganizada = obtenerOpcionalesDeLista(organizarListaPorIDs(lista));
+  const [listaOrganizada, setListaOrganizada] = useState({});
+  useEffect(() => {
+    if(!lista) return;
+
+    setListaOrganizada(obtenerOpcionalesDeLista(organizarListaPorIDs(lista)));
+  }, [lista, opcionales]);
+
   console.log(listaOrganizada)
 
   // =====================================================
@@ -461,21 +478,26 @@ const VerPresupuesto = () => {
                         </td>
                       </tr>
                       {
-                        listaOrganizada[id].elementos.map((o, i) => <tr key={i}>
-                          <td>╚</td>
-                          <td>Producto opcional</td>
-                          <td>{o.nombre}</td>
-                          <td>${Number(o.preciounitario).toFixed(2)}</td>
-                          <td>1</td>
-                          <td>${Number(o.preciounitario).toFixed(2)}</td>
-                          <td>PROPIEDADES</td>
-                          <td className="col-editar">
-                            <FaEdit size={18} color={iconColor} /*onClick={() => editarObjetoDB(p)}*/ />
-                          </td>
-                          <td className="col-eliminar">
-                            <FaTrashAlt size={18} color="#b91c1c" /*onClick={() => handleEliminarProducto(p) }*/ />
-                          </td>
-                        </tr>)
+                        Object.keys(listaOrganizada[id].elementos).map((e_id, i) => {
+                          let o = listaOrganizada[id].elementos[e_id][0];
+
+                          return <tr key={i}>
+                            <td>╚</td>
+                            <td>Producto opcional</td>
+                            <td>{o.nombre}</td>
+                            <td>${Number(o.preciounitario).toFixed(2)}</td>
+                            <td>1</td>
+                            <td>${Number(o.preciounitario).toFixed(2)}</td>
+                            <td>{listaDePropiedades(listaOrganizada[id].elementos[e_id])}</td>
+                            <td className="col-editar">
+                              <FaEdit size={18} color={iconColor} /*onClick={() => editarObjetoDB(p)}*/ />
+                            </td>
+                            <td className="col-eliminar">
+                              <FaTrashAlt size={18} color="#b91c1c" /*onClick={() => handleEliminarProducto(p) }*/ />
+                            </td>
+                            <td></td>
+                          </tr>
+                        })
                       }
                       </Fragment>
                     })

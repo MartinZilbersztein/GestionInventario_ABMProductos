@@ -99,6 +99,7 @@ const Atributos = () => {
           {
             name: "valores_posibles",
             label: "Valores posibles",
+            placeholder: "Personalizado",
             required: false,
             defaultValue: (() => {
               const v = objetoEditando?.valores_posibles;

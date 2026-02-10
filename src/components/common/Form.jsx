@@ -288,6 +288,7 @@ const Form = ({
                 <input
                   name={field.name}
                   type={field.type || "text"}
+                  placeholder={field.placeholder || ""}
                   value={formValues[field.name] ?? ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
                   {...(field.type === "number" && {min: "0"})}
