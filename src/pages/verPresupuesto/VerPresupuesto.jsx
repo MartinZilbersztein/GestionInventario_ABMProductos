@@ -41,12 +41,12 @@ const VerPresupuesto = () => {
     setObjetoEditando,
     modoEdicion,
     setModoEdicion,
-    formAbierto,
-    setFormAbierto
   } = useDB();
 
   const [opcionales, setOpcionales] = useState([]);
   const [listaOrganizada, setListaOrganizada] = useState({});
+  const [productosConOpcionales, setProductosConOpcionales] = useState([]);
+
   useEffect(() => {
     if(!lista) return;
 
@@ -63,6 +63,11 @@ const VerPresupuesto = () => {
     setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
       p_id: id
     })).data);
+
+    // productos_con_opcionales es una view
+    const { data: productos_con_opcionales } = await supabase.from("productos_con_opcionales").select("*");
+
+    setProductosConOpcionales(Array.from(new Set(productos_con_opcionales.map(el => el.id))));
   }
   
   // =====================================================
@@ -101,9 +106,8 @@ const VerPresupuesto = () => {
     return { cantidad, subtotal, total };
   }, [lista, opcionales]);
 
-  const [formAbierto2, setFormAbierto2] = useState(false);
-  const [formOpcionalAbierto, setFormOpcionalAbierto] = useState(false);
-  const [formOpcionalAbierto2, setFormOpcionalAbierto2] = useState(false);
+  const [formAbierto, setFormAbierto] = useState(null);
+
   const [fieldsAgregarProductoOpcional, setFieldsAgregarProductoOpcional] = useState([]);
   const [fieldsAgregarProductoOpcional2, setFieldsAgregarProductoOpcional2] = useState([]);
   const totalPages = Math.ceil(totalCount / pageSize);
@@ -183,6 +187,40 @@ const VerPresupuesto = () => {
     ]);
   }
 
+  async function openEditarOpcional(producto, elemento){
+    const { data: resp } = await supabase.rpc("obtener_elementos", {
+      p_id: producto.id
+    });
+
+    setDataOpcional(resp);
+    setProductoForm({ ...producto, ...elemento, old_elemento_id: elemento.id });
+    
+    setFieldsAgregarProductoOpcional([
+      {
+        name: "elemento_id",
+        label: "Opcional",
+        required: true,
+        noLabel: true, // ⬅️ el Form NO renderiza label
+        defaultValue: elemento?.id || "",
+        customRender: ({ value, onChange }) => (
+          <SelectSingleAtributo
+            label="Opcional" // ⬅️ el label se renderiza acá
+            atributos={resp.map(el => ({ id: el.id, nombre: el.nombre }))}
+            value={value}
+            onChange={onChange}
+          />
+        ),
+      },
+      {
+        name: "preciounitario",
+        label: "Precio unitario",
+        type: "number",
+        required: true,
+        defaultValue: elemento?.preciounitario || "",
+      },
+    ]);
+  }
+
   async function openAgregarOpcional2(payload){
     if(dataOpcional.filter(d => d.id == payload.elemento_id)[0].esBooleano){
       setProductoForm({...productoForm, ...payload, esBooleanoRoute: true});
@@ -225,15 +263,29 @@ const VerPresupuesto = () => {
 
   useEffect(() => {
     if(fieldsAgregarProductoOpcional2.length == 0 || !productoForm || !("elemento_id" in productoForm)) return;
-    setFormOpcionalAbierto2(true);
-  }, [fieldsAgregarProductoOpcional2, productoForm]);
+    setFormAbierto("opc_prop");
+  }, [fieldsAgregarProductoOpcional2, productoForm, modoEdicion, objetoEditando]);
 
   async function handleAgregarOpcional(propiedades, esBooleano=false){
-    await supabase.from("pedidosxelementos").insert({
-      id_elemento: productoForm.elemento_id,
-      id_pedidoxproducto: productoForm.pxp_id,
-      preciounitario: productoForm.preciounitario,
-    });
+    if(modoEdicion){
+      await supabase.from("pedidosxelementos").update({
+        id_elemento: productoForm.elemento_id || productoForm.old_elemento_id,
+        preciounitario: productoForm.preciounitario,
+      })
+      .eq("id_elemento", productoForm.old_elemento_id)
+      .eq("id_pedidoxproducto", productoForm.pxp_id);
+
+      await supabase.from("pedidosxpropiedades")
+      .delete()
+      .eq("id_elemento", productoForm.old_elemento_id)
+      .eq("id_pedidoxproducto", productoForm.pxp_id);
+    } else {
+      await supabase.from("pedidosxelementos").insert({
+        id_elemento: productoForm.elemento_id,
+        id_pedidoxproducto: productoForm.pxp_id,
+        preciounitario: productoForm.preciounitario,
+      });
+    }
 
     if(!esBooleano){
       for(const id_propiedad of Object.keys(propiedades)){
@@ -251,12 +303,11 @@ const VerPresupuesto = () => {
   
   useEffect(() => {
     if(fieldsAgregarProductoOpcional.length == 0 || !dataOpcional || !productoForm) return;
-
-    setFormOpcionalAbierto(true);
+    setFormAbierto("opc");
   }, [fieldsAgregarProductoOpcional, dataOpcional, productoForm]);
 
   async function openEditarProducto2(payload){
-    setFormAbierto(false);
+    setFormAbierto(null);
 
     const { data: resp } = await supabase.from("pedidosxpropiedades").select("*").eq("id_pedidoxproducto", objetoEditando.pxp_id);
     
@@ -271,7 +322,7 @@ const VerPresupuesto = () => {
   }
 
   async function openAgregarProducto2(payload){
-    setFormAbierto(false);
+    setFormAbierto(null);
     
     setData((await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
@@ -305,7 +356,7 @@ const VerPresupuesto = () => {
   }, [data]);
 
   useEffect(() => {
-    if(data && fieldsAgregarProducto2.length === data.length && !formAbierto2) setFormAbierto2(true);
+    if(data && fieldsAgregarProducto2.length === data.length && formAbierto != "prod_prop") setFormAbierto("prod_prop");
   }, [fieldsAgregarProducto2]);
 
   const handleAgregarProducto = async (propiedades) => {
@@ -421,7 +472,7 @@ const VerPresupuesto = () => {
             {/* ================= ACCIONES ================= */}
             <div className="clientes-header">
               <div className="clientes-actions">
-                <button className="btn btn-primary" onClick={() => {setFormAbierto(true), setModoEdicion(false)}}>
+                <button className="btn btn-primary" onClick={() => {setFormAbierto("prod"), setModoEdicion(false)}}>
                   <FaPlus style={{ marginRight: "8px" }} />
                   Añadir producto
                 </button>
@@ -461,13 +512,13 @@ const VerPresupuesto = () => {
                         <td>${Number(p.subtotal).toFixed(2)}</td>
                         <td>{listaDePropiedades(listaOrganizada[id])}</td>
                         <td className="col-editar">
-                          <FaEdit size={18} color={iconColor} onClick={() => editarObjetoDB(p)} />
+                          <FaEdit size={18} color={iconColor} onClick={() => {editarObjetoDB(p); setFormAbierto("prod");}} />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt size={18} color="#b91c1c" onClick={() => handleEliminarProducto(p) } />
                         </td>
                         <td className="col-añadir col-editar"> {/* Le puse col-editar para que quede centrado */}
-                          <FaPlus size={18} color="#63dc97" onClick={async() => await añadirOpcionalForm(p)} />
+                          {productosConOpcionales.includes(p.id) && <FaPlus size={18} color="#63dc97" onClick={async() => await añadirOpcionalForm(p)} />}
                         </td>
                       </tr>
                       {
@@ -483,7 +534,7 @@ const VerPresupuesto = () => {
                             <td>${Number(o.preciounitario).toFixed(2)}</td>
                             <td>{listaDePropiedades(listaOrganizada[id].elementos[e_id])}</td>
                             <td className="col-editar">
-                              <FaEdit size={18} color={iconColor} /*onClick={() => editarObjetoDB(p)}*/ />
+                              <FaEdit size={18} color={iconColor} onClick={() => { editarObjetoDB(p); openEditarOpcional(p, o); }} />
                             </td>
                             <td className="col-eliminar">
                               <FaTrashAlt size={18} color="#b91c1c" onClick={async() => await handleEliminarOpcional(o) } />
@@ -524,9 +575,10 @@ const VerPresupuesto = () => {
 
       {/* ================= FORM ================= */}
       <Form
-        isOpen={formAbierto}
+        isOpen={formAbierto == "prod"}
         onClose={() => {
-          setFormAbierto(false);
+          setObjetoEditando(null);
+          setFormAbierto(null);
           setErrorFormAbierto(false);
         }}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
@@ -541,10 +593,9 @@ const VerPresupuesto = () => {
 
       {/* ================= FORM ================= */}
       <Form
-        isOpen={formAbierto2}
+        isOpen={formAbierto == "prod_prop"}
         onClose={() => {
-          setFormAbierto(false);
-          setFormAbierto2(false);
+          setFormAbierto(null);
           setProductoForm(null);
           setObjetoEditando(null);
           setModoEdicion(false);
@@ -563,14 +614,15 @@ const VerPresupuesto = () => {
 
       {/* ================= FORM ================= */}
       <Form
-        isOpen={formOpcionalAbierto}
+        isOpen={formAbierto == "opc"}
         onClose={() => {
-          setFormOpcionalAbierto(false);
+          setObjetoEditando(null);
+          setFormAbierto(null);
           setErrorFormAbierto(false);
           setFieldsAgregarProductoOpcional([]);
           setDataOpcional(null);
         }}
-        title={"Agregar producto opcional"}
+        title={modoEdicion ? "Editar producto opcional" : "Agregar producto opcional"}
         fields={fieldsAgregarProductoOpcional}
         onSubmit={openAgregarOpcional2}
         errorFormAbierto={errorFormAbierto}
@@ -582,14 +634,15 @@ const VerPresupuesto = () => {
 
       {/* ================= FORM ================= */}
       <Form
-        isOpen={formOpcionalAbierto2}
+        isOpen={formAbierto == "opc_prop"}
         onClose={() => {
-          setFormOpcionalAbierto(false);
-          setFormOpcionalAbierto2(false);
+          setObjetoEditando(null);
+          setFormAbierto(null);
           setErrorFormAbierto(false);
+          setModoEdicion(false);
           setFieldsAgregarProductoOpcional2([]);
         }}
-        title={"Agregar producto opcional"}
+        title={modoEdicion ? "Editar producto opcional" : "Agregar producto opcional"}
         fields={fieldsAgregarProductoOpcional2}
         onSubmit={handleAgregarOpcional}
         errorFormAbierto={errorFormAbierto}

@@ -153,7 +153,7 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // EDITAR (ABRIR FORM) - NORMALIZACIÓN UNIVERSAL
   // ---------------------------------------------------------------------
-  const editarObjetoDB = (obj, tabla) => {
+  const editarObjetoDB = (obj, tabla, form=true) => {
     const normalizado = { ...obj };
 
     // --- función auxiliar universal ---
@@ -220,7 +220,7 @@ export const DBProvider = ({ children }) => {
 
     setModoEdicion(true);
     setObjetoEditando(normalizado);
-    setFormAbierto(true);
+    if(form) setFormAbierto(true);
   };
 
   // ---------------------------------------------------------------------

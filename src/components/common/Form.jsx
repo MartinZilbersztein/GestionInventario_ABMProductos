@@ -291,7 +291,7 @@ const Form = ({
                   placeholder={field.placeholder || ""}
                   value={formValues[field.name] ?? ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
-                  {...(field.type === "number" && {min: "0"})}
+                  {...(field.type === "number" && {min: "0", step: ".01"})}
                 />
               )}
             </div>
