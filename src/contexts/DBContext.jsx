@@ -361,10 +361,10 @@ export const DBProvider = ({ children }) => {
     try {
       setIsLoading(true);
 
-      const { id: payloadId, nombre, atributos = [], opcionales = [] } = payload || {};
+      const { id: payloadId, nombre, atributos = [], opcionales = [], old_id: old_id } = payload || {};
 
       // 1) Si payloadId existe -> update tiposproducto, si no -> insert y obtener id
-      let tipoId = payloadId || null;
+      let tipoId = payloadId || old_id || null;
 
       if (!tipoId) {
         // Insertar nuevo

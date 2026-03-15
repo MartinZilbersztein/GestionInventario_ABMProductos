@@ -18,7 +18,6 @@ const VerPresupuesto = () => {
   const pageSize = 10;
   const { iconColor } = useTheme();
 
-  const tabla = "pedidoxproductos";
   const [presupuesto, setPresupuesto] = useState(null);
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
@@ -222,6 +221,7 @@ const VerPresupuesto = () => {
   }
 
   async function openAgregarOpcional2(payload){
+    setProductoForm({...productoForm, modoEdicion: modoEdicion});
     if(dataOpcional.filter(d => d.id == payload.elemento_id)[0].esBooleano){
       setProductoForm({...productoForm, ...payload, esBooleanoRoute: true});
       return;
@@ -256,18 +256,37 @@ const VerPresupuesto = () => {
         }))
     )
   }
-  
+
   useEffect(() => {
     if(productoForm && productoForm.esBooleanoRoute) handleAgregarOpcional({}, true);
   }, [productoForm]);
 
+  async function verificarOpcionalSinProps(){
+    return (await supabase
+    .from("elementosxpropiedades")
+    .select("*")
+    .eq("id_elemento", productoForm.elemento_id || -1))
+    .data == [];
+  }
+  
   useEffect(() => {
-    if(fieldsAgregarProductoOpcional2.length == 0 || !productoForm || !("elemento_id" in productoForm)) return;
-    setFormAbierto("opc_prop");
+    if(!productoForm) return;
+    async function a(){
+      // Si el opcional NO tiene propiedades posibles el form se bugea, con esto lo evitamos
+      if(await verificarOpcionalSinProps()){
+        handleAgregarOpcional({}, true);
+        return;
+      }
+      
+      if(fieldsAgregarProductoOpcional2.length == 0 || !productoForm || !("elemento_id" in productoForm)) return;
+      setFormAbierto("opc_prop");
+    }
+
+    a();
   }, [fieldsAgregarProductoOpcional2, productoForm, modoEdicion, objetoEditando]);
 
   async function handleAgregarOpcional(propiedades, esBooleano=false){
-    if(modoEdicion){
+    if(productoForm.modoEdicion){
       await supabase.from("pedidosxelementos").update({
         id_elemento: productoForm.elemento_id || productoForm.old_elemento_id,
         preciounitario: productoForm.preciounitario,
@@ -275,10 +294,11 @@ const VerPresupuesto = () => {
       .eq("id_elemento", productoForm.old_elemento_id)
       .eq("id_pedidoxproducto", productoForm.pxp_id);
 
-      await supabase.from("pedidosxpropiedades")
-      .delete()
-      .eq("id_elemento", productoForm.old_elemento_id)
-      .eq("id_pedidoxproducto", productoForm.pxp_id);
+      if(propiedades)
+        await supabase.from("pedidosxpropiedades")
+        .delete()
+        .eq("id_elemento", productoForm.old_elemento_id)
+        .eq("id_pedidoxproducto", productoForm.pxp_id);
     } else {
       await supabase.from("pedidosxelementos").insert({
         id_elemento: productoForm.elemento_id,
@@ -298,6 +318,7 @@ const VerPresupuesto = () => {
       }
     }
 
+    location.reload();
     await refrescar();
   }
   
@@ -460,12 +481,12 @@ const VerPresupuesto = () => {
 
               <div className="resumen-col">
                 <span className="resumen-label">Total sin IVA</span>
-                <span className="resumen-value">${resumen.subtotal.toLocaleString("es-AR")}</span>
+                <span className="resumen-value">${resumen.subtotal.toFixed(2).toLocaleString("es-AR")}</span>
               </div>
 
               <div className="resumen-col total">
                 <span className="resumen-label">Total con IVA (21%)</span>
-                <span className="resumen-value">${resumen.total.toLocaleString("es-AR")}</span>
+                <span className="resumen-value">${resumen.total.toFixed(2).toLocaleString("es-AR")}</span>
               </div>
             </div>
 
@@ -580,7 +601,10 @@ const VerPresupuesto = () => {
           setObjetoEditando(null);
           setFormAbierto(null);
           setErrorFormAbierto(false);
+          setProductoForm({...productoForm, modoEdicion: modoEdicion});
+          setModoEdicion(false);
         }}
+        optional={modoEdicion}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto}
         onSubmit={modoEdicion ? openEditarProducto2 : openAgregarProducto2}
@@ -603,6 +627,8 @@ const VerPresupuesto = () => {
           setFieldsAgregarProducto2([]);
           setData(null);
         }}
+        final={true}
+        optional={modoEdicion}
         title={modoEdicion ? "Editar producto en presupuesto" : "Agregar producto al presupuesto"}
         fields={fieldsAgregarProducto2}
         onSubmit={modoEdicion ? handleEditarProducto : handleAgregarProducto}
@@ -615,12 +641,15 @@ const VerPresupuesto = () => {
       {/* ================= FORM ================= */}
       <Form
         isOpen={formAbierto == "opc"}
+        optional={modoEdicion}
         onClose={() => {
           setObjetoEditando(null);
           setFormAbierto(null);
           setErrorFormAbierto(false);
           setFieldsAgregarProductoOpcional([]);
           setDataOpcional(null);
+          setProductoForm({...productoForm, modoEdicion: modoEdicion});
+          setModoEdicion(false);
         }}
         title={modoEdicion ? "Editar producto opcional" : "Agregar producto opcional"}
         fields={fieldsAgregarProductoOpcional}
@@ -642,6 +671,7 @@ const VerPresupuesto = () => {
           setModoEdicion(false);
           setFieldsAgregarProductoOpcional2([]);
         }}
+        opcional={modoEdicion}
         title={modoEdicion ? "Editar producto opcional" : "Agregar producto opcional"}
         fields={fieldsAgregarProductoOpcional2}
         onSubmit={handleAgregarOpcional}
@@ -649,6 +679,7 @@ const VerPresupuesto = () => {
         setErrorFormAbierto={setErrorFormAbierto}
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
+        final={true}
         botonTexto="Siguiente"
       />
     </div>

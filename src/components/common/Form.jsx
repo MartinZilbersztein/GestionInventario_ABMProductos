@@ -16,6 +16,8 @@ const Form = ({
   setTextoErrorFormAbierto,
   botonTexto = "Guardar",
   rpcName = null,
+  optional = false, // Si es true entonces no se verifica que los campos hayan cambiado, se puede usar para forms de editar
+  final = false, // Si es el último de varios formularios que se muestran en serie
 }) => {
   // =====================================================
   // 🔥 Construir valores iniciales del formulario
@@ -96,7 +98,7 @@ const Form = ({
       return JSON.stringify(init) !== JSON.stringify(formValues[f.name]);
     });
 
-    setHayCambios(changed);
+    setHayCambios(changed || optional);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formValues]);
 
@@ -160,20 +162,22 @@ const Form = ({
     e.preventDefault();
 
     // Validaciones
-    for (const f of fields) {
-      if (f.required) {
-        const val = formValues[f.name];
-        const empty =
-          val === undefined ||
-          val === null ||
-          (typeof val === "string" && val.trim() === "") ||
-          (Array.isArray(val) && val.length === 0);
-
-        if (empty) {
-          setErrorFormAbierto(true);
-          setTextoErrorFormAbierto &&
-            setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
-          return;
+    if(!optional){
+      for (const f of fields) {
+        if (f.required) {
+          const val = formValues[f.name];
+          const empty =
+            val === undefined ||
+            val === null ||
+            (typeof val === "string" && val.trim() === "") ||
+            (Array.isArray(val) && val.length === 0);
+  
+          if (empty) {
+            setErrorFormAbierto(true);
+            setTextoErrorFormAbierto &&
+              setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
+            return;
+          }
         }
       }
     }
@@ -211,7 +215,7 @@ const Form = ({
       throw e;
     }
 
-    onClose();
+    if(final) onClose();
     setErrorFormAbierto(false);
     setTextoErrorFormAbierto && setTextoErrorFormAbierto("");
   };
@@ -235,7 +239,7 @@ const Form = ({
             <div className="modal-field" key={field.name}>
               {!field.customRender && !field.noLabel && (
                 <label>
-                  {field.label} {field.required && <span className="text-danger">*</span>}
+                  {field.label} {field.required && !optional && <span className="text-danger">*</span>}
                 </label>
               )}
 
@@ -301,7 +305,7 @@ const Form = ({
             <button type="button" className="btn-discard" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" disabled={!hayCambios}>
+            <button type="submit" className="btn btn-primary" disabled={!hayCambios && !optional}>
               {botonTexto}
             </button>
           </div>
