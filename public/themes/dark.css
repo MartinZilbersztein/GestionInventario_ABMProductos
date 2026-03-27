@@ -1,13 +1,20 @@
+:root {
+  --background: #212020;
+  --color: white;
+  --header-bg: #4c4949;
+  --panel-bg: #4c4949;
+}
+
 body, .login-layout, .app-main, .clientes-container{
-    background-color: #212020 !important;
+    background-color: var(--background) !important;
 }
 
 form, .dashboard-panel, .app-sidebar, .app-header, .modal, .presupuesto-resumen{
-    background-color: #4c4949 !important;
+    background-color: var(--panel-bg) !important;
 }
 
 h1, h2, h3, h4, h5, h6, p:not(.alert-danger), a, span, label, td, tr, th, .header-title{
-    color: white !important;
+    color: var(--color) !important;
 }
 
 input:not([type="checkbox"]){

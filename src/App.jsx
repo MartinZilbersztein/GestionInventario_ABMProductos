@@ -12,16 +12,16 @@ import Presupuestos from "./pages/presupuestos/Presupuestos";
 import VerPresupuesto from "./pages/verPresupuesto/VerPresupuesto";
 import Logout from "./pages/Logout";
 import { DBProvider } from "./contexts/DBContext";
-import Ajustes from "./pages/ajustes/Ajustes";
+import Ajustes from "./pages/ajustes/ajustes";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
 const App = () => {
   return (
     <ThemeProvider>
       <Routes>
-        <Route path="*" element={<Navigate to="/" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/logout" element={<Logout />} />
+
         <Route
           path="/"
           element={
@@ -30,6 +30,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/ajustes"
           element={
@@ -38,6 +39,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/presupuestos"
           element={
@@ -48,6 +50,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/presupuestos/:id"
           element={
@@ -58,6 +61,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/clientes"
           element={
@@ -68,6 +72,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/productos"
           element={
@@ -78,6 +83,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/categorias"
           element={
@@ -88,6 +94,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/opcionales"
           element={
@@ -120,7 +127,14 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-        <Route path="/plantilla" element={<ProtectedRoute></ProtectedRoute>} />
+
+        <Route
+          path="/plantilla"
+          element={<ProtectedRoute></ProtectedRoute>}
+        />
+
+        {/* 🔴 SIEMPRE AL FINAL */}
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </ThemeProvider>
   );

@@ -1,11 +1,18 @@
+:root {
+  --background: #f3f4f6;
+  --color: #111827;
+  --header-bg: #ffffff;
+  --panel-bg: #ffffff;
+}
+
 body, .app-main{
-    background-color: #f3f4f6 !important;
+    background-color: var(--background) !important;
 }
 
 .app-header {
-  background-color: #ffffff !important;
+  background-color: var(--header-bg) !important;
 }
 
 .header-title {
-  color: #111827 !important;
+  color: var(--color) !important;
 }
