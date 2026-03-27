@@ -363,12 +363,13 @@ const VerPresupuesto = () => {
           noLabel: !propiedad.valores_posibles.includes("Personalizado"),
           label: propiedad.nombre,
           defaultValue: propiedad.valor || "",
-          customRender: propiedad.valores_posibles.includes("Personalizado") ? null : ({ value, onChange }) => (
+          customRender: propiedad.valores_posibles.includes("Personalizado") && propiedad.valores_posibles.length == 1 ? null : ({ value, onChange }) => (
             <SelectSingleAtributo
             label={propiedad.nombre}
-            atributos={propiedad.valores_posibles.map(n => ({nombre: n, id: n}))}
+            atributos={propiedad.valores_posibles.filter(n => n != "Personalizado").map(n => ({nombre: n, id: n}))}
             value={value}
             onChange={onChange}
+            custom={propiedad.valores_posibles.includes("Personalizado")}
             />
           ),
         }

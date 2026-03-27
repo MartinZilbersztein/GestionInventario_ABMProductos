@@ -1,7 +1,7 @@
 import { Autocomplete, TextField, FormControl, FormLabel } from "@mui/material";
 
-export default function SelectSingleAtributo({ label, atributos = [], value, onChange }) {
-  const opciones = Array.isArray(atributos)
+export default function SelectSingleAtributo({ label, atributos = [], value, onChange, custom=false }) {
+  let opciones = Array.isArray(atributos)
     ? atributos.map((a) => ({ label: a.nombre, value: Number(a.id) }))
     : [];
 
@@ -20,16 +20,22 @@ export default function SelectSingleAtributo({ label, atributos = [], value, onC
       <FormLabel sx={{ mb: 1, fontWeight: 500 }}>{label}</FormLabel>
 
       <Autocomplete
+        freeSolo={custom}
         disablePortal
         multiple={false}
         options={opciones}
         value={valorSeleccionado}
         onChange={(e, newValue) => {
-          onChange(newValue ? newValue.value : null);
+          console.log(newValue)
+          onChange(newValue ? (newValue.value || newValue) : null);
         }}
+        onInputChange={custom ? (e, newValue) => {
+          console.log(newValue)
+          onChange(newValue ? (newValue.value || newValue) : null);
+        } : () => true}
         getOptionLabel={(option) => option.label || ""}
         renderInput={(params) => (
-          <TextField {...params} placeholder={`Selecciona ${label}`} required />
+          <TextField {...params} placeholder={`Selecciona ${label} ${custom ? "(o personalizado)" : ""}`} required />
         )}
         sx={{
           "& .MuiOutlinedInput-root": {
