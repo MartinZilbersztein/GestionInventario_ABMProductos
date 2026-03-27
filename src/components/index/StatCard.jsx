@@ -1,7 +1,10 @@
-import React from 'react';
+import React, { useContext, useEffect, useState } from 'react';
+import { useDB } from "../../contexts/DBContext";
 import './StatCard.css';
+import { menu} from '../../assets/menu.jsx';
 
-const StatCard = ({ icon, title, value, color = '#3b82f6' }) => {
+
+const StatCard = ({ icon, tabla, title, color = '#3b82f6' }) => {
   return (
     <div className="stat-card" style={{background: color}}>
       <div className="stat-left">
@@ -9,7 +12,6 @@ const StatCard = ({ icon, title, value, color = '#3b82f6' }) => {
       </div>
       <div className="stat-right">
         <div className="stat-title">{title}</div>
-        <div className="stat-value">{value}</div>
       </div>
     </div>
   );

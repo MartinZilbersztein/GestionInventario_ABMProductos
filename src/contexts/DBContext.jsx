@@ -688,6 +688,19 @@ export const DBProvider = ({ children }) => {
     }
   };
 
+  const traerValorTabla = async (tabla, nombre) => {
+    const { data, error } = await supabase
+      .from(tabla)
+      .select("*")
+      .eq("nombre", nombre)
+      .single();
+    if (error) {
+      console.error(error);
+      return null;
+    }
+    if (!data) return 0; else return data;
+  };
+
   return (
     <DBContext.Provider
       value={{
@@ -723,6 +736,7 @@ export const DBProvider = ({ children }) => {
         agregarProductoAlPresupuesto,
         editarProductoEnPresupuesto,
         limpiarLista,
+        traerValorTabla,
       }}
     >
       {children}

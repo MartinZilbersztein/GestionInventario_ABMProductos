@@ -26,7 +26,9 @@ const App = () => {
           path="/"
           element={
             <ProtectedRoute>
+              <DBProvider>
               <Index />
+</DBProvider>
             </ProtectedRoute>
           }
         />
