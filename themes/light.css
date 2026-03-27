@@ -1,0 +1,11 @@
+body, .app-main{
+    background-color: #f3f4f6 !important;
+}
+
+.app-header {
+  background-color: #ffffff !important;
+}
+
+.header-title {
+  color: #111827 !important;
+}
