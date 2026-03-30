@@ -1,3 +1,56 @@
+/* ================= HEADER Y ACCIONES ================= */
+.clientes-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.clientes-actions {
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .clientes-header {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .clientes-actions {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .btn.btn-primary {
+    width: 100%;
+    min-width: 0;
+    font-size: 16px;
+  }
+}
+
+/* ================= RESUMEN Y TABLA ================= */
+.presupuesto-resumen, .tabla-estatica {
+  max-width: 100vw;
+  overflow-x: auto;
+}
+
+@media (max-width: 600px) {
+  .presupuesto-resumen {
+    font-size: 13px;
+    padding: 10px 4px;
+    gap: 8px;
+  }
+  .resumen-label, .resumen-value {
+    font-size: 12px;
+  }
+}
+
+/* Asegura que el header y logo nunca se oculten */
+.app-main > .Header {
+  min-width: 0;
+  overflow-x: auto;
+}
 /* Ajuste de padding para VerPresupuesto */
 .clientes-container {
   background: #f5f6fa;
@@ -19,7 +72,6 @@
 /* ================= RESUMEN PRESUPUESTO ================= */
 
 .presupuesto-resumen {
-  width: 100%;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
   gap: 16px;
