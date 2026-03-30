@@ -1,3 +1,21 @@
+/* Ajuste de padding para VerPresupuesto */
+.clientes-container {
+  background: #f5f6fa;
+  padding: 20px 15px;
+  flex: 1;
+}
+
+@media (max-width: 900px) {
+  .clientes-container {
+    padding: 12px 4px;
+  }
+}
+
+/* Permitir scroll horizontal en la tabla si no entra */
+.tabla-estatica {
+  overflow-x: auto;
+  width: 100%;
+}
 /* ================= RESUMEN PRESUPUESTO ================= */
 
 .presupuesto-resumen {
