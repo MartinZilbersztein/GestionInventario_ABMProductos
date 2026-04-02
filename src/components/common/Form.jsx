@@ -18,6 +18,8 @@ const Form = ({
   rpcName = null,
   optional = false, // Si es true entonces no se verifica que los campos hayan cambiado, se puede usar para forms de editar
   final = false, // Si es el último de varios formularios que se muestran en serie
+  extraRender = null,
+  initialValues = {}, // Valores iniciales adicionales para formValues
 }) => {
   // =====================================================
   // 🔥 Construir valores iniciales del formulario
@@ -48,7 +50,7 @@ const Form = ({
       initial[f.name] = valor;
     });
 
-    return initial;
+    return { ...initial, ...initialValues };
   };
 
   const [formValues, setFormValues] = useState(buildInitial());
@@ -300,6 +302,8 @@ const Form = ({
               )}
             </div>
           ))}
+
+          {extraRender && extraRender({ formValues, handleChange })}
 
           <div className="modal-actions">
             <button type="button" className="btn-discard" onClick={onClose}>

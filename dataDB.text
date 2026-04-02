@@ -1,63 +1,117 @@
-tipo_producto
-campo	ejemplo
-id	1
-nombre	Puerta
-atributo_tipo_producto
+-- WARNING: This schema is for context only and is not meant to be run.
+-- Table order and constraints may not be valid for execution.
 
-Define los atributos que pertenecen a un tipo.
-
-campo	ejemplo
-id	10
-tipo_producto_id	1 (Puerta)
-nombre_atributo	alto
-tipo_dato	numero
-opciones	NULL (o, si fuera choice: "madera,metal")
-
-Otro ejemplo para el mismo tipo de producto:
-
-campo	ejemplo
-id	11
-tipo_producto_id	1 (Puerta)
-nombre_atributo	material
-tipo_dato	choice
-opciones	"madera,metal"
-producto
-
-Un producto real en inventario.
-
-campo	ejemplo
-id	50
-tipo_producto_id	1 (Puerta)
-codigo	P-001
-descripcion	Puerta placa 80x200 cedro
-precio	120000
-valor_atributo_producto
-
-Acá guardás los valores reales de los atributos definidos para ese tipo, pero para cada producto.
-
-campo	ejemplo	significado
-id	500	—
-producto_id	50 (P-001)	este valor es para esta puerta
-atributo_tipo_producto_id	10 (alto)	qué atributo es
-valor	200	alto = 200
-
-Otro valor para el mismo producto:
-
-campo	ejemplo
-id	501
-producto_id	50
-atributo_tipo_producto_id	11 (material)
-valor	madera
-
-
-
------
-plantilla RPC:
-create or replace function :_$__"#$:$"(p_id bigint)
-returns table(id bigint, nombre text, valores_posibles jsonb)
-as $$
-select propiedades.id, propiedades.nombre, propiedades.valores_posibles from productos p
-left join tiposproductoxpropiedades tpxp on p.id_tipo=tpxp.id_tipoproducto
-left join propiedades on propiedades.id=tpxp.id_propiedad
-where p.id=p_id
-$$ language sql
+CREATE TABLE public.SIDs (
+  sid text NOT NULL,
+  id_usuario bigint NOT NULL,
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL UNIQUE,
+  fecha timestamp with time zone DEFAULT now(),
+  CONSTRAINT SIDs_pkey PRIMARY KEY (id),
+  CONSTRAINT SIDs_id_usuario_fkey FOREIGN KEY (id_usuario) REFERENCES public.usuarios(id)
+);
+CREATE TABLE public.clientes (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre character varying NOT NULL,
+  localidad text NOT NULL,
+  contacto text NOT NULL,
+  persona_contacto character varying DEFAULT 'N/A'::character varying,
+  CONSTRAINT clientes_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.elementos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre text NOT NULL,
+  esBooleano boolean NOT NULL DEFAULT false,
+  CONSTRAINT elementos_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.elementosxpropiedades (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_elemento bigint NOT NULL,
+  id_propiedad bigint NOT NULL,
+  CONSTRAINT elementosxpropiedades_pkey PRIMARY KEY (id),
+  CONSTRAINT elementosxpropiedades_id_elemento_fkey FOREIGN KEY (id_elemento) REFERENCES public.elementos(id),
+  CONSTRAINT elementosxpropiedades_id_propiedad_fkey FOREIGN KEY (id_propiedad) REFERENCES public.propiedades(id)
+);
+CREATE TABLE public.pedidos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_cliente bigint NOT NULL,
+  fecha timestamp without time zone NOT NULL DEFAULT (now() AT TIME ZONE 'utc'::text),
+  costo double precision DEFAULT '0'::double precision,
+  CONSTRAINT pedidos_pkey PRIMARY KEY (id),
+  CONSTRAINT pedidos_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.clientes(id)
+);
+CREATE TABLE public.pedidosxelementos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_elemento bigint NOT NULL,
+  id_pedidoxproducto bigint NOT NULL,
+  preciounitario real NOT NULL DEFAULT '0'::real,
+  CONSTRAINT pedidosxelementos_pkey PRIMARY KEY (id),
+  CONSTRAINT pedidosxatributos_id_pedidoxproducto_fkey FOREIGN KEY (id_pedidoxproducto) REFERENCES public.pedidoxproductos(id),
+  CONSTRAINT pedidosxelementos_id_elemento_fkey FOREIGN KEY (id_elemento) REFERENCES public.elementos(id)
+);
+CREATE TABLE public.pedidosxpropiedades (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_pedidoxproducto bigint NOT NULL,
+  id_propiedad bigint NOT NULL,
+  valor real NOT NULL,
+  id_elemento bigint,
+  CONSTRAINT pedidosxpropiedades_pkey PRIMARY KEY (id),
+  CONSTRAINT pedidosxpropiedades_id_pedidoxproducto_fkey FOREIGN KEY (id_pedidoxproducto) REFERENCES public.pedidoxproductos(id),
+  CONSTRAINT pedidosxpropiedades_id_propiedad_fkey FOREIGN KEY (id_propiedad) REFERENCES public.propiedades(id),
+  CONSTRAINT pedidosxpropiedades_id_elemento_fkey FOREIGN KEY (id_elemento) REFERENCES public.elementos(id)
+);
+CREATE TABLE public.pedidoxproductos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_pedido bigint NOT NULL,
+  id_producto bigint NOT NULL,
+  cantidad bigint NOT NULL,
+  preciounitario real NOT NULL,
+  subtotal real NOT NULL,
+  extra text,
+  CONSTRAINT pedidoxproductos_pkey PRIMARY KEY (id),
+  CONSTRAINT pedidoxproductos_id_pedido_fkey FOREIGN KEY (id_pedido) REFERENCES public.pedidos(id),
+  CONSTRAINT pedidoxproductos_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.productos(id)
+);
+CREATE TABLE public.productos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  codigo character varying NOT NULL,
+  id_tipo bigint NOT NULL,
+  nombre text NOT NULL,
+  descripcion text DEFAULT 'Personalizado'::text,
+  descripcion_personalizada boolean DEFAULT false,
+  CONSTRAINT productos_pkey PRIMARY KEY (id),
+  CONSTRAINT productos_id_tipo_fkey FOREIGN KEY (id_tipo) REFERENCES public.tiposproducto(id)
+);
+CREATE TABLE public.propiedades (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre text NOT NULL,
+  valores_posibles jsonb DEFAULT '["Personalizado"]'::jsonb,
+  CONSTRAINT propiedades_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.tiposproducto (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre text NOT NULL,
+  CONSTRAINT tiposproducto_pkey PRIMARY KEY (id)
+);
+CREATE TABLE public.tiposproductoxelementos (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_tipoproducto bigint NOT NULL,
+  id_elemento bigint NOT NULL,
+  CONSTRAINT tiposproductoxelementos_pkey PRIMARY KEY (id),
+  CONSTRAINT fk_tpxe_tipoproducto FOREIGN KEY (id_tipoproducto) REFERENCES public.tiposproducto(id),
+  CONSTRAINT tiposproductoxelementos_id_elemento_fkey FOREIGN KEY (id_elemento) REFERENCES public.elementos(id),
+  CONSTRAINT tiposproductoxelementos_id_tipoproducto_fkey FOREIGN KEY (id_tipoproducto) REFERENCES public.tiposproducto(id)
+);
+CREATE TABLE public.tiposproductoxpropiedades (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  id_tipoproducto bigint NOT NULL,
+  id_propiedad bigint,
+  CONSTRAINT tiposproductoxpropiedades_pkey PRIMARY KEY (id),
+  CONSTRAINT tiposproductoxpropiedades_id_tipoproducto_fkey FOREIGN KEY (id_tipoproducto) REFERENCES public.tiposproducto(id),
+  CONSTRAINT tiposproductoxpropiedades_id_propiedad_fkey FOREIGN KEY (id_propiedad) REFERENCES public.propiedades(id)
+);
+CREATE TABLE public.usuarios (
+  id bigint GENERATED ALWAYS AS IDENTITY NOT NULL,
+  nombre text NOT NULL,
+  contrasena text NOT NULL,
+  CONSTRAINT usuarios_pkey PRIMARY KEY (id)
+);

@@ -40,11 +40,14 @@ const VerPresupuesto = () => {
     setObjetoEditando,
     modoEdicion,
     setModoEdicion,
+    traerElementosConPropiedades,
+    traerOpcionalesDeProductoEnPedido
   } = useDB();
 
   const [opcionales, setOpcionales] = useState([]);
   const [listaOrganizada, setListaOrganizada] = useState({});
   const [productosConOpcionales, setProductosConOpcionales] = useState([]);
+  const [sinOpcionalesParaProducto, setSinOpcionalesParaProducto] = useState(false);
 
   useEffect(() => {
     if(!lista) return;
@@ -59,14 +62,15 @@ const VerPresupuesto = () => {
       extraParams: { p_pedido_id: Number(id) },
     });
 
-    setOpcionales((await supabase.rpc("obtener_elementos_de_pedido", {
+    const opcData = (await supabase.rpc("obtener_elementos_de_pedido", {
       p_id: id
-    })).data);
+    })).data || [];
+    setOpcionales(opcData);
 
     // productos_con_opcionales es una view
     const { data: productos_con_opcionales } = await supabase.from("productos_con_opcionales").select("*");
 
-    setProductosConOpcionales(Array.from(new Set(productos_con_opcionales.map(el => el.id))));
+    setProductosConOpcionales(Array.from(new Set((productos_con_opcionales || []).map(el => el.id))));
   }
   
   // =====================================================
@@ -155,6 +159,8 @@ const VerPresupuesto = () => {
   const [data, setData] = useState(null);
   const [dataOpcional, setDataOpcional] = useState(null);
 
+  const [initialFormValues, setInitialFormValues] = useState({});
+
   async function añadirOpcionalForm(producto){
     const { data: resp } = await supabase.rpc("obtener_elementos", {
       p_id: producto.id
@@ -194,6 +200,7 @@ const VerPresupuesto = () => {
       p_id: producto.id
     });
 
+    setSinOpcionalesParaProducto(false);
     setDataOpcional(resp);
     setProductoForm({ ...producto, ...elemento, old_elemento_id: elemento.id });
     
@@ -321,8 +328,12 @@ const VerPresupuesto = () => {
       }
     }
 
-    location.reload();
     await refrescar();
+    setFormAbierto(null);
+    setProductoForm(null);
+    setFieldsAgregarProductoOpcional([]);
+    setDataOpcional(null);
+    setSinOpcionalesParaProducto(false);
   }
   
   useEffect(() => {
@@ -348,13 +359,36 @@ const VerPresupuesto = () => {
   async function openAgregarProducto2(payload){
     setFormAbierto(null);
     // Paso de atributos
-    setData((await supabase.rpc("obtener_propiedades", {
+    const atributosData = (await supabase.rpc("obtener_propiedades", {
       p_id: payload.producto_id
-    })).data);
+    })).data;
+    setData(atributosData);
     setProductoForm(payload);
     // Paso de opcionales: obtener los opcionales asociados al producto
-    const { data: opcionalesProd } = await supabase.rpc("obtener_elementos", { p_id: payload.producto_id });
-    setOpcionalesDisponibles(opcionalesProd || []);
+    let { data: opcionalesProd } = await supabase.rpc("obtener_elementos", { p_id: payload.producto_id });
+    opcionalesProd = opcionalesProd || [];
+
+    if (opcionalesProd.length === 0) {
+      setOpcionalesDisponibles([]);
+      setAtributosOpcionales({});
+      setSinOpcionalesParaProducto(true);
+    } else {
+      setOpcionalesDisponibles(opcionalesProd);
+      setSinOpcionalesParaProducto(false);
+    }
+
+    // Si no hay atributos y no hay opcionales, cerrar directamente
+    if (atributosData.length === 0) {
+      const pxp = await agregarProductoAlPresupuesto(Number(id), Number(payload.producto_id), Number(payload.cantidad), Number(payload.preciounitario), {}, []);
+      setProductoForm((prev) => ({ ...prev, pxp_id: pxp?.pedidoXProductoId || pxp?.pedidoXProductoId || null }));
+
+      if (opcionalesProd.length > 0) {
+        setFormAbierto("prod_opcionales");
+      } else {
+        await refrescar();
+        setFormAbierto(null);
+      }
+    }
   }
   
   useEffect(() => {
@@ -384,89 +418,162 @@ const VerPresupuesto = () => {
 
   // Cuando se termina el paso de atributos, abrir el paso de opcionales si hay
   useEffect(() => {
-    if(data && fieldsAgregarProducto2.length === data.length && formAbierto != "prod_prop") {
+    if(data && data.length > 0 && fieldsAgregarProducto2.length === data.length && formAbierto != "prod_prop") {
       setFormAbierto("prod_prop");
     }
   }, [fieldsAgregarProducto2]);
 
   // Cuando se cierra el paso de atributos, preparar el paso de opcionales
+  const obtenerAtributosDeOpcional = async (opcionalId) => {
+    if (typeof traerElementosConPropiedades === "function") {
+      const props = await traerElementosConPropiedades(opcionalId);
+      if (Array.isArray(props)) {
+        return props.map((p) => ({
+          id: p.id_propiedad ?? p.id ?? p.id_propiedad,
+          nombre: p.nombre ?? p.propiedad_nombre ?? "",
+          valores_posibles: p.valores_posibles ?? p.valores ?? [],
+        }));
+      }
+    }
+
+    const { data: props } = await supabase
+      .from("elementosxpropiedades")
+      .select("id_propiedad, propiedades:propiedades(nombre, valores_posibles)")
+      .eq("id_elemento", opcionalId);
+
+    return (props || []).map((p) => ({
+      id: p.id_propiedad,
+      nombre: p.propiedades?.nombre,
+      valores_posibles: p.propiedades?.valores_posibles || [],
+    }));
+  };
+
+  const armarCamposOpcionales = (opcionales) =>
+    (opcionales || []).map((opc) => ({
+      name: `opc_${opc.id}_enabled`,
+      label: `Añadir ${opc.nombre}`,
+      type: "checkbox",
+      defaultValue: false,
+    }));
+
   useEffect(() => {
     // Cuando se abre el paso de opcionales, obtener atributos de cada opcional
     async function fetchAtributos() {
-      if(formAbierto === "prod_prop" && opcionalesDisponibles.length > 0) {
+      if ((formAbierto === "prod_prop" || formAbierto === "prod_opcionales") && opcionalesDisponibles.length > 0) {
         const atributosObj = {};
-        for(const opc of opcionalesDisponibles) {
-          const { data: props } = await supabase
-            .from("elementosxpropiedades")
-            .select("id_propiedad, propiedades:propiedades(nombre, valores_posibles)")
-            .eq("id_elemento", opc.id);
-          atributosObj[opc.id] = (props || []).map(p => ({
-            id: p.id_propiedad,
-            nombre: p.propiedades?.nombre,
-            valores_posibles: p.propiedades?.valores_posibles || [],
-          }));
+
+        for (const opc of opcionalesDisponibles) {
+          atributosObj[opc.id] = await obtenerAtributosDeOpcional(opc.id);
         }
+
         setAtributosOpcionales(atributosObj);
-        // Generar fields: solo el checkbox, los inputs se renderizan dinámicamente
-        const fields = opcionalesDisponibles.map(opc => ([
-          {
-            name: `opc_${opc.id}_enabled`,
-            label: `Añadir opcional: ${opc.nombre}`,
-            type: "checkbox",
-            defaultValue: false,
-          }
-        ])).flat();
-        setFieldsAgregarProductoOpcionalesStep(fields);
+        setFieldsAgregarProductoOpcionalesStep(armarCamposOpcionales(opcionalesDisponibles));
       }
     }
+
     fetchAtributos();
   }, [formAbierto, opcionalesDisponibles]);
+
+  // Ya no hay paso adicional de inputs: el formulario único de"prod_opcionales" cubre precio y atributos
+
 
   // Nuevo paso: guardar producto y luego los opcionales seleccionados
   const handleAgregarProducto = async (propiedades) => {
     const { producto_id, cantidad, preciounitario } = productoForm;
     // Guardar producto principal
     const pxp = await agregarProductoAlPresupuesto(Number(id), Number(producto_id), Number(cantidad), Number(preciounitario), propiedades, []);
-    // Si hay paso de opcionales, abrirlo
-    if(fieldsAgregarProductoOpcionalesStep.length > 0) {
-      setProductoForm(prev => ({...prev, pxp_id: pxp?.pxp_id || null}));
+    const hasOpcionales = opcionalesDisponibles?.length > 0;
+    setProductoForm(prev => ({...prev, pxp_id: pxp?.pedidoXProductoId ?? pxp?.pxp_id ?? null}));
+
+    if (hasOpcionales) {
+      setSinOpcionalesParaProducto(false);
       setFormAbierto("prod_opcionales");
     } else {
+      setSinOpcionalesParaProducto(true);
       await refrescar();
+      setFormAbierto("prod_opcionales");
     }
   };
 
-  // Guardar opcionales seleccionados y sus atributos
+  // Guardar opcionales seleccionados y sus atributos en una sola vista
   const handleAgregarOpcionalesStep = async (formOpc) => {
+    if (sinOpcionalesParaProducto && (!opcionalesDisponibles || opcionalesDisponibles.length === 0)) {
+      await refrescar();
+      setFormAbierto(null);
+      setSinOpcionalesParaProducto(false);
+      return;
+    }
+
     const pxp_id = productoForm?.pxp_id;
-    for(const opc of opcionalesDisponibles) {
-      if(formOpc[`opc_${opc.id}_enabled`]) {
-        // Insertar el opcional
-        const { data: inserted } = await supabase.from("pedidosxelementos").insert({
+    if (!pxp_id) {
+      console.warn("[VerPresupuesto] No se encontró pxp_id al guardar opcionales");
+      return;
+    }
+
+    const { data: actuales } = await supabase
+      .from("pedidosxelementos")
+      .select("id_elemento")
+      .eq("id_pedidoxproducto", pxp_id);
+
+    const actualesIds = (actuales || []).map((a) => a.id_elemento);
+
+    const seleccionados = opcionalesDisponibles.filter((opc) => formOpc[`opc_${opc.id}_enabled`]);
+
+    for (const opc of seleccionados) {
+      const precio = Number(formOpc[`opc_${opc.id}_precio`] ?? opc.preciounitario ?? 0);
+
+      if (!actualesIds.includes(opc.id)) {
+        await supabase.from("pedidosxelementos").insert({
           id_elemento: opc.id,
           id_pedidoxproducto: pxp_id,
-          preciounitario: formOpc[`opc_${opc.id}_precio`] || opc.preciounitario || 0
-        }).select().single();
-        // Insertar atributos si hay
-        if(atributosOpcionales[opc.id]) {
-          for(const attr of atributosOpcionales[opc.id]) {
-            const valor = formOpc[`opc_${opc.id}_attr_${attr.id}`];
-            if(valor !== undefined && valor !== "") {
-              await supabase.from("pedidosxpropiedades").insert({
-                id_elemento: opc.id,
-                id_pedidoxproducto: pxp_id,
-                id_propiedad: attr.id,
-                valor: valor
-              });
-            }
+          preciounitario: precio,
+        });
+      } else {
+        await supabase
+          .from("pedidosxelementos")
+          .update({ preciounitario: precio })
+          .eq("id_elemento", opc.id)
+          .eq("id_pedidoxproducto", pxp_id);
+      }
+
+      await supabase
+        .from("pedidosxpropiedades")
+        .delete()
+        .eq("id_elemento", opc.id)
+        .eq("id_pedidoxproducto", pxp_id);
+
+      if (atributosOpcionales[opc.id]) {
+        for (const attr of atributosOpcionales[opc.id]) {
+          const valor = formOpc[`opc_${opc.id}_attr_${attr.id}`];
+          if (valor !== undefined && valor !== "") {
+            await supabase.from("pedidosxpropiedades").insert({
+              id_elemento: opc.id,
+              id_pedidoxproducto: pxp_id,
+              id_propiedad: attr.id,
+              valor: valor,
+            });
           }
         }
       }
     }
+
+    const seleccionadosIds = seleccionados.map((o) => o.id);
+    for (const actual of actuales || []) {
+      if (!seleccionadosIds.includes(actual.id_elemento)) {
+        await supabase.rpc("eliminar_opcional_de_presupuesto", {
+          pxp_id,
+          e_id: actual.id_elemento,
+        });
+      }
+    }
+
     await refrescar();
     setFormAbierto(null);
+    setFieldsAgregarProductoOpcionalesStep([]);
+    setOpcionalesDisponibles([]);
+    setAtributosOpcionales({});
   };
-  
+
   const handleEditarProducto = async (propiedades) => {
     const { cantidad, preciounitario } = productoForm;
 
@@ -617,55 +724,77 @@ const VerPresupuesto = () => {
                             size={18}
                             style={{ cursor: "pointer" }}
                             onClick={async () => {
-                              // Abrir edición de opcionales para este producto
                               setProductoForm({ ...p, pxp_id: p.pxp_id });
-                              // Obtener opcionales disponibles para este producto
-                              const { data: opcionalesProd } = await supabase.rpc("obtener_elementos", { p_id: p.producto_id });
+
+                              const { data: prodWithOpc } = await supabase
+                                .from("productos")
+                                .select(
+                                  `id_tipo, tiposproducto:tiposproducto ( tiposproductoxelementos (elementos (id,nombre,precio)) )`
+                                )
+                                .eq("id", p.producto_id)
+                                .single();
+
+                              let opcionalesProd =
+                                prodWithOpc?.tiposproducto?.tiposproductoxelementos?.map((rel) => rel.elementos) || [];
+
+                              if (!opcionalesProd || opcionalesProd.length === 0) {
+                                setOpcionalesDisponibles([]);
+                                setAtributosOpcionales({});
+                                setSinOpcionalesParaProducto(true);
+                                setFieldsAgregarProductoOpcionalesStep([]);
+                                setInitialFormValues({});
+                                setFormAbierto("prod_opcionales");
+                                return;
+                              }
+
+                              setSinOpcionalesParaProducto(false);
                               setOpcionalesDisponibles(opcionalesProd || []);
-                              // Obtener atributos de cada opcional
+
                               const atributosObj = {};
-                              for(const opc of opcionalesProd || []) {
-                                const { data: props } = await supabase
-                                  .from("elementosxpropiedades")
-                                  .select("id_propiedad, propiedades:propiedades(nombre, valores_posibles)")
-                                  .eq("id_elemento", opc.id);
-                                atributosObj[opc.id] = (props || []).map(p => ({
-                                  id: p.id_propiedad,
-                                  nombre: p.propiedades?.nombre,
-                                  valores_posibles: p.propiedades?.valores_posibles || [],
-                                }));
+                              for (const opc of opcionalesProd || []) {
+                                atributosObj[opc.id] = await obtenerAtributosDeOpcional(opc.id);
                               }
                               setAtributosOpcionales(atributosObj);
-                              // Obtener valores actuales de opcionales y atributos
+
                               const { data: opcIncluidos } = await supabase
                                 .from("pedidosxelementos")
                                 .select("id_elemento, preciounitario")
                                 .eq("id_pedidoxproducto", p.pxp_id);
+
                               const { data: propsIncluidos } = await supabase
                                 .from("pedidosxpropiedades")
                                 .select("id_elemento, id_propiedad, valor")
-                                .eq("id_pedidoxproducto", p.pxp_id);
-                              // Armar initialValues para el form
+                                .eq("id_pedidoxproducto", p.pxp_id)
+                                .not("id_elemento", "is", null);
+
                               const initial = {};
-                              for(const opc of opcionalesProd || []) {
-                                const inc = (opcIncluidos || []).find(o => o.id_elemento === opc.id);
-                                initial[`opc_${opc.id}_enabled`] = !!inc;
+                              const presentes = new Set((opcIncluidos || []).map((o) => o.id_elemento));
+
+                              for (const opc of opcionalesProd || []) {
+                                const inc = opcIncluidos?.find((o) => o.id_elemento === opc.id);
+                                initial[`opc_${opc.id}_enabled`] = presentes.has(opc.id);
                                 initial[`opc_${opc.id}_precio`] = inc ? inc.preciounitario : opc.preciounitario || "";
-                                for(const attr of atributosObj[opc.id] || []) {
-                                  const val = (propsIncluidos || []).find(pr => pr.id_elemento === opc.id && pr.id_propiedad === attr.id);
+
+                                for (const attr of atributosObj[opc.id] || []) {
+                                  const val = propsIncluidos?.find(
+                                    (pr) => pr.id_elemento === opc.id && pr.id_propiedad === attr.id
+                                  );
                                   initial[`opc_${opc.id}_attr_${attr.id}`] = val ? val.valor : "";
                                 }
                               }
+
                               setFieldsAgregarProductoOpcionalesStep(
-                                (opcionalesProd || []).map(opc => ([
-                                  {
-                                    name: `opc_${opc.id}_enabled`,
-                                    label: `Añadir opcional: ${opc.nombre}`,
-                                    type: "checkbox",
-                                    defaultValue: initial[`opc_${opc.id}_enabled`],
-                                  }
-                                ])).flat()
+                                (opcionalesProd || []).map((opc) => ({
+                                  name: `opc_${opc.id}_enabled`,
+                                  label: mostrarTodos
+                                    ? `Añadir ${opc.nombre} (opcional global)`
+                                    : `Añadir ${opc.nombre}`,
+                                  type: "checkbox",
+                                  defaultValue: initial[`opc_${opc.id}_enabled`],
+                                }))
                               );
+
+                              setInitialFormValues(initial);
                               setFormAbierto("prod_opcionales");
                             }}
                           />
@@ -774,7 +903,6 @@ const VerPresupuesto = () => {
         botonTexto={opcionalesDisponibles.length > 0 ? "Siguiente" : "Guardar"}
       />
 
-      {/* ================= FORM: OPCIONALES ================= */}
       <Form
         isOpen={formAbierto == "prod_opcionales"}
         onClose={() => {
@@ -786,70 +914,94 @@ const VerPresupuesto = () => {
           setFieldsAgregarProductoOpcionalesStep([]);
           setOpcionalesDisponibles([]);
           setAtributosOpcionales({});
+          setInitialFormValues({});
+          setSinOpcionalesParaProducto(false);
         }}
         final={true}
         optional={modoEdicion}
-        title={"Seleccionar opcionales para el producto"}
+        title={sinOpcionalesParaProducto ? "Sin opcionales disponibles" : "Seleccionar opcionales para el producto"}
         fields={fieldsAgregarProductoOpcionalesStep}
         onSubmit={handleAgregarOpcionalesStep}
         errorFormAbierto={errorFormAbierto}
         setErrorFormAbierto={setErrorFormAbierto}
         textoErrorFormAbierto={textoErrorFormAbierto}
         setTextoErrorFormAbierto={setTextoErrorFormAbierto}
-        botonTexto="Guardar"
+        botonTexto={sinOpcionalesParaProducto ? "Cerrar" : "Guardar"}
         extraRender={({ formValues, handleChange }) => (
-          <>
-            {opcionalesDisponibles.length === 0 && (
-              <div style={{margin:'16px 0',color:'#888',fontWeight:500}}>Este producto no tiene opcionales disponibles.</div>
-            )}
-            {opcionalesDisponibles.map(opc => (
-              formValues[`opc_${opc.id}_enabled`] ? (
-                <div key={opc.id} style={{ margin: '16px 0', padding: '12px', border: '1px solid #eee', borderRadius: 6 }}>
-                  <div style={{ fontWeight: 500, marginBottom: 8 }}>{opc.nombre}</div>
-                  <div style={{ marginBottom: 8 }}>
-                    <label>Precio:</label>
-                    <input
-                      type="number"
-                      value={formValues[`opc_${opc.id}_precio`] ?? opc.preciounitario ?? ""}
-                      onChange={e => handleChange(`opc_${opc.id}_precio`, e.target.value)}
-                      min="0"
-                      step=".01"
-                      style={{ marginLeft: 8 }}
-                    />
-                  </div>
-                  {Array.isArray(atributosOpcionales[opc.id]) && atributosOpcionales[opc.id].length > 0 && (
-                    <div style={{ marginTop: 8 }}>
-                      <div style={{ fontWeight: 400, marginBottom: 4 }}>Atributos:</div>
-                      {atributosOpcionales[opc.id].map(attr => (
-                        <div key={attr.id} style={{ marginBottom: 6 }}>
-                          <label>{attr.nombre}:</label>
-                          {Array.isArray(attr.valores_posibles) && attr.valores_posibles.length > 0 ? (
-                            <select
-                              value={formValues[`opc_${opc.id}_attr_${attr.id}`] ?? ""}
-                              onChange={e => handleChange(`opc_${opc.id}_attr_${attr.id}`, e.target.value)}
-                              style={{ marginLeft: 8 }}
-                            >
-                              <option value="">Seleccionar</option>
-                              {attr.valores_posibles.map(val => (
-                                <option key={val} value={val}>{val}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <input
-                              type="text"
-                              value={formValues[`opc_${opc.id}_attr_${attr.id}`] ?? ""}
-                              onChange={e => handleChange(`opc_${opc.id}_attr_${attr.id}`, e.target.value)}
-                              style={{ marginLeft: 8 }}
-                            />
-                          )}
-                        </div>
-                      ))}
+          <div style={{ paddingBottom: 4 }}>
+            {sinOpcionalesParaProducto ? (
+              <div style={{ padding: 16, border: "1px solid #ddd", borderRadius: 8, background: "#fafafa" }}>
+                <p>Este producto no tiene opcionales disponibles actualmente.</p>
+              </div>
+            ) : (
+              (opcionalesDisponibles || []).map((opc) => {
+                const checked = !!formValues[`opc_${opc.id}_enabled`];
+                return (
+                  <div key={opc.id} style={{ margin: '6px 0', padding: '8px', border: '1px solid #e5e7eb', borderRadius: 6 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <strong style={{ fontSize: 14 }}>{opc.nombre}</strong>
+                      <span style={{ fontSize: 12, color: checked ? '#047857' : '#6b7280' }}>
+                        {checked ? 'Seleccionado' : 'No seleccionado'}
+                      </span>
                     </div>
-                  )}
-                </div>
-              ) : null
-            ))}
-          </>
+
+                    {checked && (
+                      <div style={{ marginTop: 6 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <label style={{ minWidth: 60 }} htmlFor={`opc_${opc.id}_precio`}>
+                            Precio:
+                          </label>
+                          <input
+                            id={`opc_${opc.id}_precio`}
+                            type="number"
+                            value={formValues[`opc_${opc.id}_precio`] ?? opc.preciounitario ?? ''}
+                            onChange={(e) => handleChange(`opc_${opc.id}_precio`, e.target.value)}
+                            min="0"
+                            step=".01"
+                            style={{ flex: 1, padding: 6, borderRadius: 4, border: '1px solid #cbd5e1' }}
+                          />
+                        </div>
+                        {Array.isArray(atributosOpcionales[opc.id]) && atributosOpcionales[opc.id].length > 0 && (
+                          <div style={{ marginTop: 8 }}>
+                            {atributosOpcionales[opc.id].map((attr) => {
+                              const personalizado = attr.valores_posibles.includes('Personalizado');
+                              return (
+                                <div key={attr.id} style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                                  <label style={{ minWidth: 90 }}>{attr.nombre}:</label>
+                                  {personalizado ? (
+                                    <input
+                                      type="number"
+                                      value={formValues[`opc_${opc.id}_attr_${attr.id}`] ?? ''}
+                                      onChange={(e) => handleChange(`opc_${opc.id}_attr_${attr.id}`, e.target.value)}
+                                      min="0"
+                                      style={{ flex: 1, padding: 6, borderRadius: 4, border: '1px solid #cbd5e1' }}
+                                    />
+                                  ) : (
+                                    <select
+                                      value={formValues[`opc_${opc.id}_attr_${attr.id}`] ?? ''}
+                                      onChange={(e) => handleChange(`opc_${opc.id}_attr_${attr.id}`, e.target.value)}
+                                      style={{ flex: 1, padding: 6, borderRadius: 4, border: '1px solid #cbd5e1' }}
+                                    >
+                                      <option value="">Seleccionar</option>
+                                      {attr.valores_posibles.map((val) => (
+                                        <option key={val} value={val}>
+                                          {val}
+                                        </option>
+                                      ))}
+                                    </select>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
         )}
       />
 
@@ -886,7 +1038,7 @@ const VerPresupuesto = () => {
           setModoEdicion(false);
           setFieldsAgregarProductoOpcional2([]);
         }}
-        opcional={modoEdicion}
+        optional={modoEdicion}
         title={modoEdicion ? "Editar producto opcional" : "Agregar producto opcional"}
         fields={fieldsAgregarProductoOpcional2}
         onSubmit={handleAgregarOpcional}
@@ -897,6 +1049,8 @@ const VerPresupuesto = () => {
         final={true}
         botonTexto="Siguiente"
       />
+
+
     </div>
   );
 };

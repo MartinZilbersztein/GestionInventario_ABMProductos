@@ -700,6 +700,113 @@ export const DBProvider = ({ children }) => {
     }
     if (!data) return 0; else return data;
   };
+  const traerElementoConPropiedades = async (elementoId) => {
+  const { data, error } = await supabase
+    .from("elementos")
+    .select(`
+      id,
+      nombre,
+      elementosxpropiedades (
+        propiedades (
+          nombre
+        )
+      )
+    `)
+    .eq("id", elementoId)
+    .single();
+
+  if (error) {
+    console.error(error);
+    return null;
+  }
+
+  if (!data) return null;
+
+  // Formatear resultado
+  const propiedades = data.elementosxpropiedades.map(
+    (exp) => exp.propiedades.nombre
+  );
+
+  return {
+    id: data.id,
+    nombre: data.nombre,
+    propiedades,
+  };
+}; 
+
+const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
+  try {
+    const { data, error } = await supabase
+      .from("pedidosxelementos")
+      .select(`
+        id,
+        id_elemento,
+        preciounitario,
+        elementos (
+          id,
+          nombre,
+          esBooleano,
+          elementosxpropiedades (
+            id_propiedad,
+            propiedades (
+              id,
+              nombre,
+              valores_posibles
+            )
+          )
+        ),
+        pedidosxpropiedades (
+          id_propiedad,
+          id_elemento,
+          valor,
+          propiedades (
+            id,
+            nombre
+          )
+        )
+      `)
+      .eq("id_pedidoxproducto", id_pedidoxproducto);
+
+    if (error) throw error;
+
+    const opcionales = data.map((item) => {
+      const elemento = Array.isArray(item.elementos)
+        ? item.elementos[0]
+        : item.elementos;
+
+      const propiedades = elemento.elementosxpropiedades.map((ep) => {
+        const prop = ep.propiedades;
+
+        const match = item.pedidosxpropiedades.find(
+          (pp) =>
+            pp.id_propiedad === prop.id &&
+            pp.id_elemento === elemento.id
+        );
+
+        return {
+          id: prop.id,
+          nombre: prop.nombre,
+          valores_posibles: prop.valores_posibles || [],
+          valor: match?.valor || "",
+        };
+      });
+
+      return {
+        id: elemento.id,
+        nombre: elemento.nombre,
+        esBooleano: elemento.esBooleano,
+        preciounitario: item.preciounitario,
+        propiedades,
+      };
+    });
+
+    return opcionales;
+  } catch (e) {
+    console.error("Error traerOpcionalesDeProductoEnPedido:", e);
+    return [];
+  }
+};
+
 
   return (
     <DBContext.Provider
@@ -737,6 +844,8 @@ export const DBProvider = ({ children }) => {
         editarProductoEnPresupuesto,
         limpiarLista,
         traerValorTabla,
+        traerElementoConPropiedades,
+        traerOpcionalesDeProductoEnPedido
       }}
     >
       {children}
