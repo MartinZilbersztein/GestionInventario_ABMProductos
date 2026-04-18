@@ -61,7 +61,12 @@ const Form = ({
   // Cuando se abre el form o cambia el objeto a editar
   // =====================================================
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setFormValues(buildInitial());
+      setHayCambios(false);
+      setIdEditando(null);
+      return;
+    }
 
     setIdEditando(
       objetoEditando
@@ -79,6 +84,20 @@ const Form = ({
     setHayCambios(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, objetoEditando]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose?.();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   // =====================================================
   // Detectar cambios reales en el form

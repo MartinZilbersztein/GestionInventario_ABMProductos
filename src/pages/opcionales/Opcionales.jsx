@@ -103,13 +103,6 @@ const Opcionales = () => {
               ? objetoEditando.propiedades.map((p) => (typeof p === "object" ? p.id : p))
               : [],
           },
-          {
-            name: "precio",
-            label: "Precio",
-            type: "number",
-            required: false,
-            defaultValue: objetoEditando?.precio ?? "",
-          },
         ]}
         onSubmit={modoEdicion ? actualizarObjetoDB : agregarListaDB}
         onClose={() => {
