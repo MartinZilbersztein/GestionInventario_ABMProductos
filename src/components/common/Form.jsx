@@ -16,6 +16,10 @@ const Form = ({
   setTextoErrorFormAbierto,
   botonTexto = "Guardar",
   rpcName = null,
+  optional = false, // Si es true entonces no se verifica que los campos hayan cambiado, se puede usar para forms de editar
+  final = false, // Si es el último de varios formularios que se muestran en serie
+  extraRender = null,
+  initialValues = {}, // Valores iniciales adicionales para formValues
 }) => {
   // =====================================================
   // 🔥 Construir valores iniciales del formulario
@@ -46,7 +50,7 @@ const Form = ({
       initial[f.name] = valor;
     });
 
-    return initial;
+    return { ...initial, ...initialValues };
   };
 
   const [formValues, setFormValues] = useState(buildInitial());
@@ -57,7 +61,12 @@ const Form = ({
   // Cuando se abre el form o cambia el objeto a editar
   // =====================================================
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setFormValues(buildInitial());
+      setHayCambios(false);
+      setIdEditando(null);
+      return;
+    }
 
     setIdEditando(
       objetoEditando
@@ -75,6 +84,20 @@ const Form = ({
     setHayCambios(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, objetoEditando]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        onClose?.();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, onClose]);
 
   // =====================================================
   // Detectar cambios reales en el form
@@ -96,7 +119,7 @@ const Form = ({
       return JSON.stringify(init) !== JSON.stringify(formValues[f.name]);
     });
 
-    setHayCambios(changed);
+    setHayCambios(changed || optional);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [formValues]);
 
@@ -160,20 +183,22 @@ const Form = ({
     e.preventDefault();
 
     // Validaciones
-    for (const f of fields) {
-      if (f.required) {
-        const val = formValues[f.name];
-        const empty =
-          val === undefined ||
-          val === null ||
-          (typeof val === "string" && val.trim() === "") ||
-          (Array.isArray(val) && val.length === 0);
-
-        if (empty) {
-          setErrorFormAbierto(true);
-          setTextoErrorFormAbierto &&
-            setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
-          return;
+    if(!optional){
+      for (const f of fields) {
+        if (f.required) {
+          const val = formValues[f.name];
+          const empty =
+            val === undefined ||
+            val === null ||
+            (typeof val === "string" && val.trim() === "") ||
+            (Array.isArray(val) && val.length === 0);
+  
+          if (empty) {
+            setErrorFormAbierto(true);
+            setTextoErrorFormAbierto &&
+              setTextoErrorFormAbierto(`Por favor complete el campo: ${f.label}`);
+            return;
+          }
         }
       }
     }
@@ -211,7 +236,7 @@ const Form = ({
       throw e;
     }
 
-    onClose();
+    if(final) onClose();
     setErrorFormAbierto(false);
     setTextoErrorFormAbierto && setTextoErrorFormAbierto("");
   };
@@ -235,7 +260,7 @@ const Form = ({
             <div className="modal-field" key={field.name}>
               {!field.customRender && !field.noLabel && (
                 <label>
-                  {field.label} {field.required && <span className="text-danger">*</span>}
+                  {field.label} {field.required && !optional && <span className="text-danger">*</span>}
                 </label>
               )}
 
@@ -297,11 +322,13 @@ const Form = ({
             </div>
           ))}
 
+          {extraRender && extraRender({ formValues, handleChange })}
+
           <div className="modal-actions">
             <button type="button" className="btn-discard" onClick={onClose}>
               Cancelar
             </button>
-            <button type="submit" className="btn btn-primary" disabled={!hayCambios}>
+            <button type="submit" className="btn btn-primary" disabled={!hayCambios && !optional}>
               {botonTexto}
             </button>
           </div>

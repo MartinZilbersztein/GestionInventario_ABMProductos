@@ -253,7 +253,6 @@ export const DBProvider = ({ children }) => {
         const { nombre, precio, atributos } = formValues;
         const { error } = await supabase.rpc("insertar_opcional", {
           p_nombre: nombre,
-          p_precio: precio ? Number(precio) : null,
           p_atributos: atributos || [],
         });
         if (error) throw error;
@@ -301,7 +300,6 @@ export const DBProvider = ({ children }) => {
         const { error } = await supabase.rpc("actualizar_opcional", {
           p_id: id,
           p_nombre: nombre,
-          p_precio: precio ? Number(precio) : null,
           p_atributos: atributos || [],
         });
 
@@ -361,10 +359,10 @@ export const DBProvider = ({ children }) => {
     try {
       setIsLoading(true);
 
-      const { id: payloadId, nombre, atributos = [], opcionales = [] } = payload || {};
+      const { id: payloadId, nombre, atributos = [], opcionales = [], old_id: old_id } = payload || {};
 
       // 1) Si payloadId existe -> update tiposproducto, si no -> insert y obtener id
-      let tipoId = payloadId || null;
+      let tipoId = payloadId || old_id || null;
 
       if (!tipoId) {
         // Insertar nuevo
@@ -578,6 +576,34 @@ export const DBProvider = ({ children }) => {
     }
   };
 
+  const traerPropiedadesDeProducto = async (productoId) => {
+    try {
+      const { data, error } = await supabase.rpc("obtener_propiedades", {
+        p_id: Number(productoId),
+      });
+      if (error) throw error;
+      // Si el array tiene elementos y el primero tiene nombre null, no hay nada disponible
+      return Array.isArray(data) ? (data.length > 0 && data[0].nombre === null ? [] : data) : [];
+    } catch (e) {
+      console.error("Error traerPropiedadesDeProducto:", e);
+      return [];
+    }
+  };
+
+  const traerOpcionalesDeProducto = async (productoId) => {
+    try {
+      const { data, error } = await supabase.rpc("obtener_elementos", {
+        p_id: Number(productoId),
+      });
+      if (error) throw error;
+      // Si el array tiene elementos y el primero tiene nombre null, no hay nada disponible
+      return Array.isArray(data) ? (data[0].nombre === null ? [] : data.filter(Boolean)) : [];
+    } catch (e) {
+      console.error("Error traerOpcionalesDeProducto:", e);
+      return null;
+    }
+  };
+
   // Guardar producto en pedido con sus propiedades y elementos
   const agregarProductoAlPresupuesto = async (
     pedidoId,
@@ -591,14 +617,18 @@ export const DBProvider = ({ children }) => {
       setIsLoading(true);
 
       // 1. Insertar en pedidosxproductos
+      const pedidoIdNum = Number(pedidoId);
+      const productoIdNum = parseInt(productoId, 10) || 0;
+      const cantidadNum = parseInt(cantidad, 10) || 0;
+      const preciounitarioNum = parseFloat(preciounitario) || 0;
       const { data: pedidoXProducto, error: errInsertProdRelacion } = await supabase
         .from("pedidoxproductos")
         .insert({
-          id_pedido: pedidoId,
-          id_producto: productoId,
-          cantidad,
-          preciounitario,
-          subtotal: cantidad * preciounitario
+          id_pedido: pedidoIdNum,
+          id_producto: productoIdNum,
+          cantidad: cantidadNum,
+          preciounitario: preciounitarioNum,
+          subtotal: cantidadNum * preciounitarioNum
         })
         .select("id")
         .single();
@@ -688,6 +718,128 @@ export const DBProvider = ({ children }) => {
     }
   };
 
+  const traerValorTabla = async (tabla, nombre) => {
+    const { data, error } = await supabase
+      .from(tabla)
+      .select("*")
+      .eq("nombre", nombre)
+      .single();
+    if (error) {
+      console.error(error);
+      return null;
+    }
+    if (!data) return 0; else return data;
+  };
+  const traerElementoConPropiedades = async (elementoId) => {
+  const { data, error } = await supabase
+    .from("elementos")
+    .select(`
+      id,
+      nombre,
+      elementosxpropiedades (
+        propiedades (
+          nombre
+        )
+      )
+    `)
+    .eq("id", elementoId)
+    .single();
+
+  if (error) {
+    console.error(error);
+    return null;
+  }
+
+  if (!data) return null;
+
+  // Formatear resultado
+  const propiedades = data.elementosxpropiedades.map(
+    (exp) => exp.propiedades.nombre
+  );
+
+  return {
+    id: data.id,
+    nombre: data.nombre,
+    propiedades,
+  };
+}; 
+
+const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
+  try {
+    const { data, error } = await supabase
+      .from("pedidosxelementos")
+      .select(`
+        id,
+        id_elemento,
+        elementos (
+          id,
+          nombre,
+          precio,
+          esBooleano,
+          elementosxpropiedades (
+            id_propiedad,
+            propiedades (
+              id,
+              nombre,
+              valores_posibles
+            )
+          )
+        ),
+        pedidosxpropiedades (
+          id_propiedad,
+          id_elemento,
+          valor,
+          propiedades (
+            id,
+            nombre
+          )
+        )
+      `)
+      .eq("id_pedidoxproducto", id_pedidoxproducto);
+
+    if (error) throw error;
+
+    const opcionales = data.map((item) => {
+      const elemento = Array.isArray(item.elementos)
+        ? item.elementos[0]
+        : item.elementos;
+
+      const propiedades = elemento.elementosxpropiedades.map((ep) => {
+        const prop = ep.propiedades;
+
+        const match = item.pedidosxpropiedades.find(
+          (pp) =>
+            pp.id_propiedad === prop.id &&
+            pp.id_elemento === elemento.id
+        );
+
+        return {
+          id: prop.id,
+          nombre: prop.nombre,
+          valores_posibles: prop.valores_posibles || [],
+          valor: match?.valor || "",
+        };
+      });
+
+      return {
+        id: elemento.id,
+        nombre: elemento.nombre,
+        esBooleano: elemento.esBooleano,
+        preciounitario: elemento.precio ?? 0,
+        precio: elemento.precio ?? 0,
+        propiedades,
+      };
+    });
+
+    return opcionales;
+  } catch (e) {
+    console.error("Error traerOpcionalesDeProductoEnPedido:", e);
+    return [];
+  }
+};
+
+
+
   return (
     <DBContext.Provider
       value={{
@@ -723,6 +875,11 @@ export const DBProvider = ({ children }) => {
         agregarProductoAlPresupuesto,
         editarProductoEnPresupuesto,
         limpiarLista,
+        traerValorTabla,
+        traerElementoConPropiedades,
+        traerPropiedadesDeProducto,
+        traerOpcionalesDeProducto,
+        traerOpcionalesDeProductoEnPedido
       }}
     >
       {children}

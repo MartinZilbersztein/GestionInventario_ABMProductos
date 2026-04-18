@@ -50,13 +50,13 @@
 .modal-form {
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 10px; /* Separación menor entre secciones de formulario */
 }
 
 .modal-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px; /* Separación menor entre elementos de un mismo control */
 }
 
 .modal-field label {

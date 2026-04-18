@@ -19,17 +19,20 @@ const App = () => {
   return (
     <ThemeProvider>
       <Routes>
-        <Route path="*" element={<Navigate to="/" />} />
         <Route path="/login" element={<Login />} />
         <Route path="/logout" element={<Logout />} />
+
         <Route
           path="/"
           element={
             <ProtectedRoute>
+              <DBProvider>
               <Index />
+</DBProvider>
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/ajustes"
           element={
@@ -38,6 +41,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/presupuestos"
           element={
@@ -48,6 +52,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/presupuestos/:id"
           element={
@@ -58,6 +63,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/clientes"
           element={
@@ -68,6 +74,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/productos"
           element={
@@ -78,6 +85,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/categorias"
           element={
@@ -88,6 +96,7 @@ const App = () => {
             </ProtectedRoute>
           }
         />
+
         <Route
           path="/opcionales"
           element={
@@ -120,7 +129,14 @@ const App = () => {
             </ProtectedRoute>
           }
         />
-        <Route path="/plantilla" element={<ProtectedRoute></ProtectedRoute>} />
+
+        <Route
+          path="/plantilla"
+          element={<ProtectedRoute></ProtectedRoute>}
+        />
+
+        {/* 🔴 SIEMPRE AL FINAL */}
+        <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </ThemeProvider>
   );
