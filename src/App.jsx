@@ -12,7 +12,7 @@ import Presupuestos from "./pages/presupuestos/Presupuestos";
 import VerPresupuesto from "./pages/verPresupuesto/VerPresupuesto";
 import Logout from "./pages/Logout";
 import { DBProvider } from "./contexts/DBContext";
-import Ajustes from "./pages/ajustes/Ajustes";
+import Ajustes from "./pages/ajustes/ajustes";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
 const App = () => {
