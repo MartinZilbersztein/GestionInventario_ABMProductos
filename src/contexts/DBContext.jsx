@@ -26,6 +26,34 @@ export const DBProvider = ({ children }) => {
     setModoEdicion(false);
     setFormAbierto(true);
   };
+
+  const normalizarIdsArray = (arr) => {
+    if (!Array.isArray(arr)) return [];
+
+    return arr
+      .map((v) => {
+        if (v == null) return null;
+        if (typeof v === "number") return v;
+        if (typeof v === "string" && v.trim() !== "") return Number(v);
+        if (typeof v === "object" && v !== null)
+          return Number(
+            v.id ??
+              v.value ??
+              v.id_propiedad ??
+              v.id_elemento ??
+              v.id_opcional ??
+              v.id_atributo ??
+              v.opcion ??
+              v.opcional ??
+              v.attr ??
+              v.element ??
+              v
+          );
+        return null;
+      })
+      .filter((v) => Number.isFinite(v));
+  };
+
   const actualizarObjeto = async (formValues, tabla) => {
     try {
       setIsLoading(true);
@@ -35,7 +63,10 @@ export const DBProvider = ({ children }) => {
       }
 
       const { id, ...valoresSinId } = formValues;
-      const { error } = await supabase.from(tabla).update(valoresSinId).eq("id", objetoEditando.old_id);
+      const { error } = await supabase
+        .from(tabla)
+        .update(valoresSinId)
+        .eq("id", objetoEditando.old_id);
 
       if (error) throw error;
 
@@ -153,7 +184,7 @@ export const DBProvider = ({ children }) => {
   // ---------------------------------------------------------------------
   // EDITAR (ABRIR FORM) - NORMALIZACIÓN UNIVERSAL
   // ---------------------------------------------------------------------
-  const editarObjetoDB = (obj, tabla, form=true) => {
+  const editarObjetoDB = (obj, tabla, form = true) => {
     const normalizado = { ...obj };
 
     // --- función auxiliar universal ---
@@ -220,7 +251,7 @@ export const DBProvider = ({ children }) => {
 
     setModoEdicion(true);
     setObjetoEditando(normalizado);
-    if(form) setFormAbierto(true);
+    if (form) setFormAbierto(true);
   };
 
   // ---------------------------------------------------------------------
@@ -250,9 +281,10 @@ export const DBProvider = ({ children }) => {
       }
 
       if (tabla === "elementos") {
-        const { nombre, precio, atributos } = formValues;
+        const { nombre, descripcion, atributos } = formValues;
         const { error } = await supabase.rpc("insertar_opcional", {
           p_nombre: nombre,
+          p_descripcion: descripcion,
           p_atributos: atributos || [],
         });
         if (error) throw error;
@@ -295,12 +327,14 @@ export const DBProvider = ({ children }) => {
 
       if (tabla === "elementos") {
         const { id } = objetoEditando;
-        const { nombre, precio, atributos } = formValues;
+        const { nombre, atributos } = formValues;
+
+        const pAtributos = normalizarIdsArray(atributos || []);
 
         const { error } = await supabase.rpc("actualizar_opcional", {
           p_id: id,
           p_nombre: nombre,
-          p_atributos: atributos || [],
+          p_atributos: pAtributos,
         });
 
         if (error) throw error;
@@ -359,7 +393,13 @@ export const DBProvider = ({ children }) => {
     try {
       setIsLoading(true);
 
-      const { id: payloadId, nombre, atributos = [], opcionales = [], old_id: old_id } = payload || {};
+      const {
+        id: payloadId,
+        nombre,
+        atributos = [],
+        opcionales = [],
+        old_id: old_id,
+      } = payload || {};
 
       // 1) Si payloadId existe -> update tiposproducto, si no -> insert y obtener id
       let tipoId = payloadId || old_id || null;
@@ -609,6 +649,7 @@ export const DBProvider = ({ children }) => {
     pedidoId,
     productoId,
     cantidad,
+    descripcion,
     preciounitario,
     propiedadesValores = {},
     elementosSeleccionados = []
@@ -628,12 +669,19 @@ export const DBProvider = ({ children }) => {
           id_producto: productoIdNum,
           cantidad: cantidadNum,
           preciounitario: preciounitarioNum,
-          subtotal: cantidadNum * preciounitarioNum
+          subtotal: cantidadNum * preciounitarioNum,
+          descripcion: descripcion,
         })
         .select("id")
         .single();
 
       if (errInsertProdRelacion) throw errInsertProdRelacion;
+      if (!descripcion) {
+        const { data, error } = await supabase.rpc("implementar_descripcion", {
+          p_id_pedidoxproducto: pedidoXProducto.id,
+          p_id_producto: productoIdNum,
+        });
+      }
 
       const pedidoXProductoId = pedidoXProducto.id;
 
@@ -668,20 +716,22 @@ export const DBProvider = ({ children }) => {
     pxpId,
     cantidad,
     preciounitario,
-    propiedadesValores = {}
+    propiedadesValores = {},
+    descripcion
   ) => {
     try {
       setIsLoading(true);
 
       // 1. Insertar en pedidosxproductos
       const { error: errInsertProdRelacion } = await supabase
-      .from("pedidoxproductos")
-      .update({
-        cantidad,
-        preciounitario,
-        subtotal: cantidad * preciounitario
-      })
-      .eq("id", pxpId);
+        .from("pedidoxproductos")
+        .update({
+          cantidad,
+          preciounitario,
+          subtotal: cantidad * preciounitario,
+          descripcion: descripcion,
+        })
+        .eq("id", pxpId);
 
       if (errInsertProdRelacion) throw errInsertProdRelacion;
 
@@ -694,10 +744,10 @@ export const DBProvider = ({ children }) => {
         }));
 
         await supabase
-        .from("pedidosxpropiedades")
-        .delete()
-        .eq("id_pedidoxproducto", pxpId)
-        .is("id_elemento", null);
+          .from("pedidosxpropiedades")
+          .delete()
+          .eq("id_pedidoxproducto", pxpId)
+          .is("id_elemento", null);
 
         const { error: errInsertProp } = await supabase
           .from("pedidosxpropiedades")
@@ -719,21 +769,19 @@ export const DBProvider = ({ children }) => {
   };
 
   const traerValorTabla = async (tabla, nombre) => {
-    const { data, error } = await supabase
-      .from(tabla)
-      .select("*")
-      .eq("nombre", nombre)
-      .single();
+    const { data, error } = await supabase.from(tabla).select("*").eq("nombre", nombre).single();
     if (error) {
       console.error(error);
       return null;
     }
-    if (!data) return 0; else return data;
+    if (!data) return 0;
+    else return data;
   };
   const traerElementoConPropiedades = async (elementoId) => {
-  const { data, error } = await supabase
-    .from("elementos")
-    .select(`
+    const { data, error } = await supabase
+      .from("elementos")
+      .select(
+        `
       id,
       nombre,
       elementosxpropiedades (
@@ -741,34 +789,34 @@ export const DBProvider = ({ children }) => {
           nombre
         )
       )
-    `)
-    .eq("id", elementoId)
-    .single();
+    `
+      )
+      .eq("id", elementoId)
+      .single();
 
-  if (error) {
-    console.error(error);
-    return null;
-  }
+    if (error) {
+      console.error(error);
+      return null;
+    }
 
-  if (!data) return null;
+    if (!data) return null;
 
-  // Formatear resultado
-  const propiedades = data.elementosxpropiedades.map(
-    (exp) => exp.propiedades.nombre
-  );
+    // Formatear resultado
+    const propiedades = data.elementosxpropiedades.map((exp) => exp.propiedades.nombre);
 
-  return {
-    id: data.id,
-    nombre: data.nombre,
-    propiedades,
+    return {
+      id: data.id,
+      nombre: data.nombre,
+      propiedades,
+    };
   };
-}; 
 
-const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
-  try {
-    const { data, error } = await supabase
-      .from("pedidosxelementos")
-      .select(`
+  const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
+    try {
+      const { data, error } = await supabase
+        .from("pedidosxelementos")
+        .select(
+          `
         id,
         id_elemento,
         elementos (
@@ -794,51 +842,46 @@ const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
             nombre
           )
         )
-      `)
-      .eq("id_pedidoxproducto", id_pedidoxproducto);
+      `
+        )
+        .eq("id_pedidoxproducto", id_pedidoxproducto);
 
-    if (error) throw error;
+      if (error) throw error;
 
-    const opcionales = data.map((item) => {
-      const elemento = Array.isArray(item.elementos)
-        ? item.elementos[0]
-        : item.elementos;
+      const opcionales = data.map((item) => {
+        const elemento = Array.isArray(item.elementos) ? item.elementos[0] : item.elementos;
 
-      const propiedades = elemento.elementosxpropiedades.map((ep) => {
-        const prop = ep.propiedades;
+        const propiedades = elemento.elementosxpropiedades.map((ep) => {
+          const prop = ep.propiedades;
 
-        const match = item.pedidosxpropiedades.find(
-          (pp) =>
-            pp.id_propiedad === prop.id &&
-            pp.id_elemento === elemento.id
-        );
+          const match = item.pedidosxpropiedades.find(
+            (pp) => pp.id_propiedad === prop.id && pp.id_elemento === elemento.id
+          );
+
+          return {
+            id: prop.id,
+            nombre: prop.nombre,
+            valores_posibles: prop.valores_posibles || [],
+            valor: match?.valor || "",
+          };
+        });
 
         return {
-          id: prop.id,
-          nombre: prop.nombre,
-          valores_posibles: prop.valores_posibles || [],
-          valor: match?.valor || "",
+          id: elemento.id,
+          nombre: elemento.nombre,
+          esBooleano: elemento.esBooleano,
+          preciounitario: elemento.precio ?? 0,
+          precio: elemento.precio ?? 0,
+          propiedades,
         };
       });
 
-      return {
-        id: elemento.id,
-        nombre: elemento.nombre,
-        esBooleano: elemento.esBooleano,
-        preciounitario: elemento.precio ?? 0,
-        precio: elemento.precio ?? 0,
-        propiedades,
-      };
-    });
-
-    return opcionales;
-  } catch (e) {
-    console.error("Error traerOpcionalesDeProductoEnPedido:", e);
-    return [];
-  }
-};
-
-
+      return opcionales;
+    } catch (e) {
+      console.error("Error traerOpcionalesDeProductoEnPedido:", e);
+      return [];
+    }
+  };
 
   return (
     <DBContext.Provider
@@ -879,7 +922,7 @@ const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
         traerElementoConPropiedades,
         traerPropiedadesDeProducto,
         traerOpcionalesDeProducto,
-        traerOpcionalesDeProductoEnPedido
+        traerOpcionalesDeProductoEnPedido,
       }}
     >
       {children}

@@ -5,24 +5,47 @@
   --panel-bg: #4c4949;
 }
 
-body, .login-layout, .app-main, .clientes-container{
-    background-color: var(--background) !important;
+body,
+.login-layout,
+.app-main,
+.clientes-container {
+  background-color: var(--background) !important;
 }
 
-form, .dashboard-panel, .app-sidebar, .app-header, .modal, .presupuesto-resumen{
-    background-color: var(--panel-bg) !important;
+form,
+.dashboard-panel,
+.app-sidebar,
+.app-header,
+.modal,
+.presupuesto-resumen {
+  background-color: var(--panel-bg) !important;
 }
 
-h1, h2, h3, h4, h5, h6, p:not(.alert-danger), a, span, label, td, tr, th, .header-title{
-    color: var(--color) !important;
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p:not(.alert-danger),
+a,
+span,
+label,
+td,
+tr,
+th,
+.header-title {
+  color: var(--color) !important;
 }
 
-input:not([type="checkbox"]){
-    font-weight: 600 !important;
+input:not([type="checkbox"]) {
+  font-weight: 600 !important;
 }
 
-.sidebar-icon img, .sidebar-item img{
-    filter: brightness(0) saturate(100%) invert(100%) sepia(8%) saturate(0%) hue-rotate(78deg) brightness(107%) contrast(108%) !important;
+.sidebar-icon img,
+.sidebar-item img {
+  filter: brightness(0) saturate(100%) invert(100%) sepia(8%) saturate(0%) hue-rotate(78deg)
+    brightness(107%) contrast(108%) !important;
 }
 
 .tabla-estatica {
@@ -51,4 +74,8 @@ input:not([type="checkbox"]){
 .tabla-estatica td.col-eliminar svg:hover {
   transform: scale(1.15);
   color: #2563eb;
+}
+
+.MuiChip-root {
+  background-color: gray !important;
 }
