@@ -5,6 +5,8 @@ import Sidebar from "../../components/common/Sidebar";
 import Header from "../../components/common/Header";
 import Form from "../../components/common/Form";
 import SelectSingleAtributo from "../../components/common/SelectSingleAtributo";
+import CondicionesModal from "../../components/common/CondicionesModal";
+import PresupuestoPDFCliente from "../../assets/PresupuestoPDFCliente";
 import { useDB } from "../../contexts/DBContext.jsx";
 import { useParams } from "react-router-dom";
 import { FaEdit, FaTrashAlt, FaPlus } from "react-icons/fa";
@@ -12,6 +14,7 @@ import { useTheme } from "../../contexts/ThemeContext";
 import { supabase } from "../../database/supabase.js";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
+import { exportPDFCliente } from "../../utils/exportPDF";
 
 const IVA = 0.21;
 
@@ -24,6 +27,11 @@ const VerPresupuesto = () => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
   const [productos, setProductos] = useState([]);
+  const [modalCondicionesAbierto, setModalCondicionesAbierto] = useState(false);
+  const [condicionesPDFActuales, setCondicionesPDFActuales] = useState({
+    condicionesPago: "",
+    condicionesEntrega: "",
+  });
 
   const {
     lista,
@@ -67,6 +75,32 @@ const VerPresupuesto = () => {
 
     pdf.addImage(imgData, "PNG", 0, 0, imgWidth, imgHeight);
     pdf.save(`presupuesto_${presupuesto.id}.pdf`);
+  };
+
+  const handleExportarPDFCliente = () => {
+    setModalCondicionesAbierto(true);
+  };
+
+  const handleModalCondicionesSubmit = async ({ condicionesPago, condicionesEntrega }) => {
+    try {
+      setModalCondicionesAbierto(false);
+      setCondicionesPDFActuales({ condicionesPago, condicionesEntrega });
+
+      // Esperar a que el componente PDF se renderice con las nuevas condiciones
+      setTimeout(async () => {
+        await exportPDFCliente(
+          presupuesto,
+          lista,
+          opcionales,
+          { condicionesPago, condicionesEntrega },
+          `presupuesto_cliente_${presupuesto?.id || "documento"}.pdf`
+        );
+      }, 200);
+    } catch (error) {
+      console.error("Error al generar PDF:", error);
+      setTextoErrorFormAbierto("Error al generar el PDF");
+      setErrorFormAbierto(true);
+    }
   };
 
   useEffect(() => {
@@ -880,7 +914,7 @@ const VerPresupuesto = () => {
                   <FaPlus style={{ marginRight: "8px" }} />
                   Añadir producto
                 </button>
-                <button onClick={exportPDF}>Exportar PDF cliente</button>
+                <button onClick={handleExportarPDFCliente}>Exportar PDF cliente</button>
               </div>
             </div>
 
@@ -1310,6 +1344,24 @@ const VerPresupuesto = () => {
         final={true}
         botonTexto="Siguiente"
       />
+
+      {/* ================= MODAL: CONDICIONES ================= */}
+      <CondicionesModal
+        isOpen={modalCondicionesAbierto}
+        onClose={() => setModalCondicionesAbierto(false)}
+        onSubmit={handleModalCondicionesSubmit}
+      />
+
+      {/* ================= COMPONENTE PDF OCULTO ================= */}
+      <div style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
+        <PresupuestoPDFCliente
+          presupuesto={presupuesto}
+          productos={lista}
+          opcionales={opcionales}
+          condicionesPago={condicionesPDFActuales.condicionesPago}
+          condicionesEntrega={condicionesPDFActuales.condicionesEntrega}
+        />
+      </div>
     </div>
   );
 };
