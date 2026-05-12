@@ -33,22 +33,6 @@ export const construirDescripcionProducto = (productoPrincipal, productosConProp
     lineas.push(`${propNombre}: ${valor}`);
   });
 
-  // 3. Opcionales (elementos)
-  const opcionalesDelProducto = productosConPropiedades.filter(
-    (p) => p.pxp_id === productoPrincipal.pxp_id && p.elemento_nombre && !p.prop_nombre
-  );
-
-  const elementosMap = new Map();
-  opcionalesDelProducto.forEach((o) => {
-    if (!elementosMap.has(o.elemento_nombre)) {
-      elementosMap.set(o.elemento_nombre, true);
-    }
-  });
-
-  elementosMap.forEach((_, nombreElemento) => {
-    lineas.push(`Opcional: ${nombreElemento}`);
-  });
-
   return lineas.length > 0 ? lineas.join("\n") : "—";
 };
 

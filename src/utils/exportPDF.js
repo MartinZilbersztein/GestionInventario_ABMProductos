@@ -4,15 +4,10 @@ import jsPDF from "jspdf";
 /**
  * Exporta un presupuesto a PDF para cliente
  *
- * Utiliza html2canvas para capturar el contenido HTML y jsPDF para generar el PDF.
- * Maneja automáticamente múltiples páginas si el contenido excede una página A4.
- *
- * @param {Object} presupuesto - Datos del presupuesto { id, clientes: { nombre } }
- * @param {Array} productos - Lista de productos del presupuesto
- * @param {Array} opcionales - Lista de opcionales asociados
- * @param {Object} condiciones - Objeto con { condicionesPago, condicionesEntrega }
- * @param {string} nombreArchivo - Nombre del archivo a descargar (opcional)
- * @returns {Promise<void>}
+ * - Soporta múltiples páginas reales
+ * - Evita superposición entre páginas
+ * - Mantiene márgenes consistentes
+ * - Genera cortes limpios
  */
 export const exportPDFCliente = async (
   presupuesto,
@@ -29,47 +24,82 @@ export const exportPDFCliente = async (
       throw new Error("Elemento PDF no encontrado");
     }
 
-    // Configuración de captura con html2canvas
+    // Esperar render final
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
     const canvas = await html2canvas(elemento, {
-      scale: 2, // Escala de resolución (2 = doble resolución)
-      useCORS: true, // Permitir imágenes CORS
-      allowTaint: true, // Permitir imágenes tainted
-      backgroundColor: "#ffffff", // Fondo blanco
-      logging: false, // Desactivar logs
+      scale: 2,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: "#ffffff",
+      logging: false,
+      windowWidth: elemento.scrollWidth,
+      windowHeight: elemento.scrollHeight,
     });
 
-    const imgData = canvas.toDataURL("image/png");
-
-    // Crear PDF en formato A4 vertical
     const pdf = new jsPDF("p", "mm", "a4");
-    const imgWidth = 210; // Ancho A4 en mm
-    const pageHeight = 297; // Alto A4 en mm
-    const imgHeight = (canvas.height * imgWidth) / canvas.width;
 
-    // Calcular cuántas páginas se necesitan
-    const totalPages = Math.ceil(imgHeight / pageHeight);
+    const pdfWidth = 210;
+    const pdfHeight = 297;
 
-    // Agregar imagen(es) en múltiples páginas si es necesario
-    let posY = 0;
-    for (let i = 0; i < totalPages; i++) {
-      if (i > 0) {
-        pdf.addPage(); // Añadir nueva página a partir de la segunda
+    const margin = 10;
+
+    const usableWidth = pdfWidth - margin * 2;
+    const usableHeight = pdfHeight - margin * 2;
+
+    const imgWidth = usableWidth;
+
+    // Conversión proporcional
+    const pageHeightPx = Math.floor((canvas.width * usableHeight) / usableWidth);
+
+    let renderedHeight = 0;
+    let pageIndex = 0;
+
+    while (renderedHeight < canvas.height) {
+      // Altura de esta página
+      const pageCanvasHeight = Math.min(pageHeightPx, canvas.height - renderedHeight);
+
+      // Canvas temporal
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = pageCanvasHeight;
+
+      const pageCtx = pageCanvas.getContext("2d");
+
+      pageCtx.drawImage(
+        canvas,
+        0,
+        renderedHeight,
+        canvas.width,
+        pageCanvasHeight,
+        0,
+        0,
+        canvas.width,
+        pageCanvasHeight
+      );
+
+      const pageData = pageCanvas.toDataURL("image/png", 1.0);
+
+      const pageImgHeight = (pageCanvas.height * imgWidth) / pageCanvas.width;
+
+      if (pageIndex > 0) {
+        pdf.addPage();
       }
 
-      // Dibujar la imagen desplazada según el índice de página
-      pdf.addImage(imgData, "PNG", 0, -posY, imgWidth, imgHeight);
-      posY += pageHeight;
+      pdf.addImage(pageData, "PNG", margin, margin, imgWidth, pageImgHeight);
+
+      renderedHeight += pageHeightPx;
+      pageIndex++;
     }
 
-    // Generar nombre del archivo
-    const timestamp = new Date().getTime();
-    const clienteName = presupuesto?.clientes?.nombre || "cliente";
-    const presupuestoId = presupuesto?.id || "documento";
+    const clienteName = presupuesto?.clientes?.nombre
+      ? presupuesto.clientes.nombre.replace(/\s+/g, "_")
+      : "cliente";
 
-    const filename =
-      nombreArchivo || `presupuesto_${clienteName}_${presupuestoId}_${timestamp}.pdf`;
+    const fecha = new Date().toISOString().split("T")[0];
 
-    // Descargar el PDF
+    const filename = nombreArchivo || `presupuesto_${clienteName}_${fecha}.pdf`;
+
     pdf.save(filename);
   } catch (error) {
     console.error("Error al generar PDF:", error);

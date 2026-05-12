@@ -1,3 +1,4 @@
+import React, { Fragment } from "react";
 import {
   construirDescripcionProducto,
   agruparProductosPorId,
@@ -20,7 +21,63 @@ const PresupuestoPDFCliente = ({
   // Agrupar productos únicos
   const productosUnicos = agruparProductosPorId(productos);
 
-  // Deduplicar opcionales para evitar duplicados de JOINs
+  const agruparOpcionalesPorProducto = (items) => {
+    return (items || []).reduce((acc, item) => {
+      const pxpId = item?.pxp_id;
+
+      if (!pxpId) return acc;
+
+      // ID REAL DEL OPCIONAL
+      const opcionalId = item.elemento_id ?? item.id_elemento ?? item.id;
+
+      if (!opcionalId) return acc;
+
+      if (!acc[pxpId]) {
+        acc[pxpId] = [];
+      }
+
+      // Buscar opcional existente
+      let opcionalExistente = acc[pxpId].find((o) => o.id === opcionalId);
+
+      // Crear opcional si no existe
+      if (!opcionalExistente) {
+        opcionalExistente = {
+          id: opcionalId,
+          elemento_nombre:
+            item.elemento_nombre || item.nombre || item.nombre_opcional || "Opcional",
+
+          preciounitario: item.preciounitario ?? item.precio ?? item.subtotal ?? 0,
+
+          subtotal: item.subtotal ?? item.precio ?? item.preciounitario ?? 0,
+
+          cantidad: item.cantidad ?? 1,
+
+          atributos: [],
+        };
+
+        acc[pxpId].push(opcionalExistente);
+      }
+
+      // Añadir atributo solamente si no existe
+      if (item.prop_nombre && item.valor) {
+        const yaExiste = opcionalExistente.atributos.some(
+          (attr) => attr.nombre === item.prop_nombre && attr.valor === item.valor
+        );
+
+        if (!yaExiste) {
+          opcionalExistente.atributos.push({
+            nombre: item.prop_nombre,
+            valor: item.valor,
+          });
+        }
+      }
+
+      return acc;
+    }, {});
+  };
+  const opcionalesPorProducto = agruparOpcionalesPorProducto(opcionales);
+
+  // Deduplicar opcionales para evitar duplicados de JOINs al calcular totales
   const opcionalesDedup = deduplicarOpcionales(opcionales);
 
   // Calcular totales
@@ -100,43 +157,58 @@ const PresupuestoPDFCliente = ({
           </thead>
           <tbody>
             {/* Productos principales */}
-            {productosUnicos.map((producto, idx) => (
-              <tr key={`producto-${idx}`} className="fila-producto">
-                <td className="col-nombre">
-                  <div className="producto-nombre">{producto.nombre}</div>
-                  <div className="producto-descripcion">
-                    {construirDescripcionProducto(producto, productos)}
-                  </div>
-                </td>
-                <td className="col-precio texto-derecha">
-                  {formatearPrecio(producto.preciounitario)}
-                </td>
-                <td className="col-cantidad texto-derecha">{producto.cantidad}</td>
-                <td className="col-total texto-derecha">{formatearPrecio(producto.subtotal)}</td>
-              </tr>
-            ))}
-
-            {/* Opcionales - DEDUPLICADOS */}
-            {opcionalesDedup && opcionalesDedup.length > 0 && (
-              <>
-                {opcionalesDedup.map((opcional, idx) => (
-                  <tr key={`opcional-${idx}`} className="fila-opcional">
+            {productosUnicos.map((producto, idx) => {
+              const opcionalesProducto = opcionalesPorProducto[producto.pxp_id] || [];
+              return (
+                <Fragment key={`producto-${idx}`}>
+                  <tr className="fila-producto">
                     <td className="col-nombre">
-                      <div className="opcional-nombre">
-                        • {opcional.nombre || opcional.elemento_nombre || "—"}
+                      <div className="producto-nombre">{producto.nombre}</div>
+                      <div className="producto-descripcion">
+                        {construirDescripcionProducto(producto, productos)}
                       </div>
                     </td>
                     <td className="col-precio texto-derecha">
-                      {formatearPrecio(opcional.preciounitario || opcional.precio)}
+                      {formatearPrecio(producto.preciounitario)}
                     </td>
-                    <td className="col-cantidad texto-derecha">1</td>
+                    <td className="col-cantidad texto-derecha">{producto.cantidad}</td>
                     <td className="col-total texto-derecha">
-                      {formatearPrecio(opcional.subtotal || opcional.precio)}
+                      {formatearPrecio(producto.subtotal)}
                     </td>
                   </tr>
-                ))}
-              </>
-            )}
+
+                  {opcionalesProducto.map((opcional, optionalIndex) => (
+                    <tr
+                      key={`opcional-${producto.pxp_id}-${optionalIndex}`}
+                      className="fila-opcional"
+                    >
+                      <td className="col-nombre">
+                        <div className="opcional-nombre">{opcional.elemento_nombre}</div>
+                        {opcional.atributos.length > 0 && (
+                          <div className="opcional-atributos">
+                            {opcional.atributos.map((attr, attrIndex) => (
+                              <div
+                                className="opcional-atributo"
+                                key={`attr-${producto.pxp_id}-${optionalIndex}-${attrIndex}`}
+                              >
+                                {attr.nombre}: {attr.valor}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </td>
+                      <td className="col-precio texto-derecha">
+                        {formatearPrecio(opcional.preciounitario)}
+                      </td>
+                      <td className="col-cantidad texto-derecha">{opcional.cantidad}</td>
+                      <td className="col-total texto-derecha">
+                        {formatearPrecio(opcional.subtotal)}
+                      </td>
+                    </tr>
+                  ))}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

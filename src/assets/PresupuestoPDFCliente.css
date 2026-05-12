@@ -153,12 +153,34 @@
 
 .fila-producto td {
   border-color: #999;
+  page-break-inside: avoid;
+  break-inside: avoid;
 }
 
 .fila-opcional td {
-  padding: 8px 10px;
+  padding: 8px 10px 8px 24px;
   font-size: 10px;
-  background-color: #f0f0f0;
+  background-color: transparent;
+
+  border-top: none;
+  border-bottom: 1px solid #ddd;
+  border-left: 1px solid #ddd;
+  border-right: 1px solid #ddd;
+
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.opcional-atributos {
+  margin-top: 4px;
+  margin-left: 0;
+  font-size: 9px;
+  color: #555;
+  line-height: 1.5;
+}
+
+.opcional-atributo {
+  margin-top: 2px;
 }
 
 /* Columnas */
@@ -203,8 +225,8 @@
 
 .opcional-nombre {
   font-size: 10px;
-  color: #555;
-  font-style: italic;
+  color: #222;
+  font-weight: 500;
 }
 
 /* ============================================
@@ -236,7 +258,6 @@
 }
 
 .resumen-label {
-  text-align: right;
   min-width: 120px;
   font-weight: 500;
 }
@@ -306,4 +327,50 @@
   .pdf-table tbody tr {
     page-break-inside: avoid;
   }
+}
+/* ============================================
+   CONTROL AVANZADO DE PAGINADO
+   ============================================ */
+
+.pdf-table {
+  page-break-inside: auto;
+}
+
+.pdf-table tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.pdf-table td,
+.pdf-table th {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* Cada producto + opcionales intenta mantenerse unido */
+.fila-producto,
+.fila-opcional {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* Evitar que encabezados queden solos */
+.pdf-table thead {
+  display: table-header-group;
+}
+
+/* Evitar footer separado */
+.pdf-footer {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+/* Mejor comportamiento multihoja */
+.pdf-cliente-container {
+  overflow: visible !important;
+}
+
+/* Evitar recortes raros */
+.pdf-table-container {
+  overflow: visible !important;
 }
