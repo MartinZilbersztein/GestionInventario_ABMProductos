@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placeholder Banner</title>
+</head>
+<body style="margin: 0; padding: 0;">
+    <svg width="1200" height="300" xmlns="http://www.w3.org/2000/svg" style="display: block;">
+        <!-- Fondo azul -->
+        <rect width="1200" height="300" fill="#3b82f6"/>
+        
+        <!-- Texto -->
+        <text x="600" y="150" font-size="48" font-weight="bold" fill="white" text-anchor="middle" dominant-baseline="middle" font-family="Arial, sans-serif">
+            PRESUPUESTO
+        </text>
+        
+        <!-- Línea decorativa -->
+        <line x1="300" y1="200" x2="900" y2="200" stroke="white" stroke-width="2"/>
+    </svg>
+</body>
+</html>

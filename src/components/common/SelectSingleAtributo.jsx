@@ -1,19 +1,25 @@
 import { Autocomplete, TextField, FormControl, FormLabel } from "@mui/material";
 
-export default function SelectSingleAtributo({ label, atributos = [], value, onChange, custom=false }) {
+export default function SelectSingleAtributo({
+  label,
+  atributos = [],
+  value,
+  onChange,
+  custom = false,
+}) {
   let opciones = Array.isArray(atributos)
-    ? atributos.map((a) => ({ label: a.nombre, value: Number(a.id) }))
+    ? atributos.map((a) => ({ label: a.nombre, value: a.id }))
     : [];
 
-  // Normalizar el value recibido
-  const valorNormalizado =
-    value === null || value === undefined
-      ? null
-      : typeof value === "object"
-      ? Number(value.id ?? value.value)
-      : Number(value);
+  const normalizeValue = (val) => {
+    if (val === null || val === undefined) return null;
+    if (typeof val === "object") return val.id ?? val.value ?? null;
+    return val;
+  };
 
-  const valorSeleccionado = opciones.find((o) => o.value === valorNormalizado) || null;
+  const valorNormalizado = normalizeValue(value);
+
+  const valorSeleccionado = opciones.find((o) => o.value == valorNormalizado) || null;
 
   return (
     <FormControl fullWidth required>
@@ -26,16 +32,24 @@ export default function SelectSingleAtributo({ label, atributos = [], value, onC
         options={opciones}
         value={valorSeleccionado}
         onChange={(e, newValue) => {
-          console.log(newValue)
-          onChange(newValue ? (newValue.value || newValue) : null);
+          console.log(newValue);
+          onChange(newValue ? newValue.value || newValue : null);
         }}
-        onInputChange={custom ? (e, newValue) => {
-          console.log(newValue)
-          onChange(newValue ? (newValue.value || newValue) : null);
-        } : () => true}
+        onInputChange={
+          custom
+            ? (e, newValue) => {
+                console.log(newValue);
+                onChange(newValue ? newValue.value || newValue : null);
+              }
+            : () => true
+        }
         getOptionLabel={(option) => option.label || ""}
         renderInput={(params) => (
-          <TextField {...params} placeholder={`Selecciona ${label} ${custom ? "(o personalizado)" : ""}`} required />
+          <TextField
+            {...params}
+            placeholder={`Selecciona ${label} ${custom ? "(o personalizado)" : ""}`}
+            required
+          />
         )}
         sx={{
           "& .MuiOutlinedInput-root": {

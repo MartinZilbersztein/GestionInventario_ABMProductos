@@ -70,7 +70,10 @@ const Form = ({
 
     setIdEditando(
       objetoEditando
-        ? objetoEditando.id ?? objetoEditando.id_tipoproducto ?? objetoEditando.id_elemento ?? null
+        ? (objetoEditando.id ??
+            objetoEditando.id_tipoproducto ??
+            objetoEditando.id_elemento ??
+            null)
         : null
     );
 
@@ -108,8 +111,8 @@ const Form = ({
         objetoEditando && objetoEditando[f.name] !== undefined && objetoEditando[f.name] !== null
           ? objetoEditando[f.name]
           : f.defaultValue !== undefined
-          ? f.defaultValue
-          : "";
+            ? f.defaultValue
+            : "";
 
       // normalizar para comparar correctamente
       if (Array.isArray(init) && init.length > 0 && typeof init[0] === "object") {
@@ -183,7 +186,7 @@ const Form = ({
     e.preventDefault();
 
     // Validaciones
-    if(!optional){
+    if (!optional) {
       for (const f of fields) {
         if (f.required) {
           const val = formValues[f.name];
@@ -192,7 +195,7 @@ const Form = ({
             val === null ||
             (typeof val === "string" && val.trim() === "") ||
             (Array.isArray(val) && val.length === 0);
-  
+
           if (empty) {
             setErrorFormAbierto(true);
             setTextoErrorFormAbierto &&
@@ -218,25 +221,26 @@ const Form = ({
       payload = transformed;
     }
 
-    try{
+    try {
       // submit final
       if (rpcName) {
         await onSubmit(payload, nombreTabla, rpcName);
       } else {
         await onSubmit(payload, nombreTabla);
       }
-    } catch(e){
+    } catch (e) {
       // Si el error es por una ID ya en uso, lo mostramos en el form
-      if(e.message.includes("duplicate")){
+      if (e.message.includes("duplicate")) {
         setErrorFormAbierto(true);
-        setTextoErrorFormAbierto && setTextoErrorFormAbierto("Por favor use una ID que no esté en uso.");
+        setTextoErrorFormAbierto &&
+          setTextoErrorFormAbierto("Por favor use una ID que no esté en uso.");
         return;
       }
 
       throw e;
     }
 
-    if(final) onClose();
+    if (final) onClose();
     setErrorFormAbierto(false);
     setTextoErrorFormAbierto && setTextoErrorFormAbierto("");
   };
@@ -260,14 +264,18 @@ const Form = ({
             <div className="modal-field" key={field.name}>
               {!field.customRender && !field.noLabel && (
                 <label>
-                  {field.label} {field.required && !optional && <span className="text-danger">*</span>}
+                  {field.label}{" "}
+                  {field.required && !optional && <span className="text-danger">*</span>}
                 </label>
               )}
 
               {field.customRender ? (
                 <div style={{ padding: "6px 0" }}>
                   {field.customRender({
-                    value: formValues[field.name] || formValues[field.defaultValue],
+                    value:
+                      formValues[field.name] !== undefined
+                        ? formValues[field.name]
+                        : field.defaultValue,
                     onChange: (val) => handleChange(field.name, val),
                     allValues: formValues,
                   })}
@@ -280,6 +288,7 @@ const Form = ({
                 />
               ) : field.type === "select" && field.multiple ? (
                 <select
+                  className="select-multiple"
                   name={field.name}
                   multiple
                   value={formValues[field.name] ?? []}
@@ -316,7 +325,7 @@ const Form = ({
                   placeholder={field.placeholder || ""}
                   value={formValues[field.name] ?? ""}
                   onChange={(e) => handleChange(field.name, e.target.value)}
-                  {...(field.type === "number" && {min: "0", step: ".01"})}
+                  {...(field.type === "number" && { min: "0", step: ".01" })}
                 />
               )}
             </div>
