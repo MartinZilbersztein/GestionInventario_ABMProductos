@@ -327,7 +327,33 @@
   .pdf-table tbody tr {
     page-break-inside: avoid;
   }
+  .fila-producto {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .fila-opcional {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .pdf-table {
+    page-break-inside: auto;
+  }
+
+  .pdf-table tr {
+    break-inside: avoid;
+  }
+
+  .pdf-resumen {
+    break-inside: avoid;
+  }
+
+  .pdf-condiciones {
+    break-inside: avoid;
+  }
 }
+
 /* ============================================
    CONTROL AVANZADO DE PAGINADO
    ============================================ */

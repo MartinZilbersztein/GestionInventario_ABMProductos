@@ -51,13 +51,32 @@ export const exportPDFCliente = async (
 
     // Conversión proporcional
     const pageHeightPx = Math.floor((canvas.width * usableHeight) / usableWidth);
+    const filas = Array.from(
+      elemento.querySelectorAll(
+        ".fila-producto, .fila-opcional, .pdf-resumen, .pdf-condiciones, .pdf-footer"
+      )
+    ).map((fila) => {
+      const filaRect = fila.getBoundingClientRect();
+      const contRect = elemento.getBoundingClientRect();
+
+      return (filaRect.top - contRect.top) * 2;
+    });
 
     let renderedHeight = 0;
     let pageIndex = 0;
 
     while (renderedHeight < canvas.height) {
-      // Altura de esta página
-      const pageCanvasHeight = Math.min(pageHeightPx, canvas.height - renderedHeight);
+      let corte = renderedHeight + pageHeightPx;
+
+      const filaValida = filas
+        .filter((f) => f > renderedHeight + pageHeightPx * 0.7 && f < renderedHeight + pageHeightPx)
+        .pop();
+
+      if (filaValida) {
+        corte = filaValida;
+      }
+
+      const pageCanvasHeight = Math.min(corte - renderedHeight, canvas.height - renderedHeight);
 
       // Canvas temporal
       const pageCanvas = document.createElement("canvas");
@@ -88,7 +107,7 @@ export const exportPDFCliente = async (
 
       pdf.addImage(pageData, "PNG", margin, margin, imgWidth, pageImgHeight);
 
-      renderedHeight += pageHeightPx;
+      renderedHeight += pageCanvasHeight;
       pageIndex++;
     }
 
