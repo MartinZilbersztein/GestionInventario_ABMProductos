@@ -154,6 +154,7 @@ const Opcionales = () => {
                   <thead>
                     <tr>
                       <th>Nombre</th>
+                      <th>Descripción</th>
                       <th>Atributos</th>
                       <th>Descripción</th>
                       <th className="col-editar">Editar</th>
@@ -164,6 +165,7 @@ const Opcionales = () => {
                     {lista.map((c, i) => (
                       <tr key={i}>
                         <td>{c.nombre}</td>
+                        <td>{c.descripcion || "-"}</td>
                         <td>
                           {Array.isArray(c.propiedades) && c.propiedades.length > 0
                             ? c.propiedades.map((a) => a.nombre).join(", ")

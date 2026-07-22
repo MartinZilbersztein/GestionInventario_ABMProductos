@@ -1,3 +1,5 @@
+import { construirDescripcionProducto } from "../utils/pdfHelpers";
+
 const PresupuestoPDF = ({ presupuesto, lista }) => {
   return (
     <div id="pdf-content" style={{ padding: 20, width: 800 }}>
@@ -24,9 +26,7 @@ const PresupuestoPDF = ({ presupuesto, lista }) => {
             <tr key={p.pxp_id}>
               <td>{p.nombre}</td>
               <td>
-                {p.descripcion}
-                <br />
-                {p.prop_nombre}: {p.valor}
+                {construirDescripcionProducto(p, lista)}
               </td>
               <td>${p.preciounitario}</td>
               <td>${p.subtotal}</td>

@@ -1,39 +1,128 @@
 /**
  * Construye la descripción completa de un producto concatenando:
  * - Descripción base del producto
- * - Atributos (propiedades)
- * - Opcionales
+ * - Propiedades del producto
+ * - Valores de los opcionales seleccionados
  *
  * @param {Object} productoPrincipal - Producto principal con pxp_id
- * @param {Array} productosConPropiedades - Array con todas las filas (productos + atributos + opcionales)
- * @returns {string} Descripción concatenada con saltos de línea
+ * @param {Array} productosConPropiedades - Array con las propiedades del producto
+ * @param {Array} opcionales - Opcionales seleccionados del producto
+ * @returns {string} Descripción concatenada en una sola línea legible
  */
-export const construirDescripcionProducto = (productoPrincipal, productosConPropiedades) => {
-  const lineas = [];
+const normalizarTexto = (valor) => {
+  if (valor === null || valor === undefined) return "";
+  return String(valor).trim();
+};
 
-  // 1. Descripción base del producto
-  if (productoPrincipal.descripcion) {
-    lineas.push(productoPrincipal.descripcion);
-  }
+const obtenerValorBlindaje = (productoPrincipal, productosConPropiedades = []) => {
+  const blindaje = (productosConPropiedades || []).find((p) => {
+    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre).toLowerCase();
+    const propId = p?.prop_id ?? p?.id_propiedad ?? p?.id;
 
-  // 2. Agrupar propiedades por pxp_id
-  const propiedadesDelProducto = productosConPropiedades.filter(
-    (p) => p.pxp_id === productoPrincipal.pxp_id && p.prop_nombre
-  );
+    return (
+      p?.pxp_id === productoPrincipal?.pxp_id &&
+      (propId === 4 || propNombre === "blindaje plomob iombo" || propNombre === "recubrimiento plomo blister")
+    );
+  });
 
-  // Agrupar por prop_nombre para evitar duplicados
+  return normalizarTexto(blindaje?.valor ?? blindaje?.valor_propiedad ?? blindaje?.val);
+};
+
+export const construirDescripcionProducto = (
+  productoPrincipal,
+  productosConPropiedades = [],
+  opcionales = []
+) => {
+  const bloques = [];
+
+  const agregarBloqueTexto = (texto) => {
+    const valor = normalizarTexto(texto);
+    if (valor) bloques.push(valor);
+  };
+
+  const descripcionBase = normalizarTexto(productoPrincipal?.descripcion || "");
+  const valorBlindaje = obtenerValorBlindaje(productoPrincipal, productosConPropiedades);
+
+  const descripcionConBlindaje = valorBlindaje
+    ? descripcionBase.replace(/\(\.\.\.\)/g, valorBlindaje)
+    : descripcionBase;
+
+  agregarBloqueTexto(descripcionConBlindaje);
+
+  // 2. Propiedades del producto (sin duplicados)
+  const propiedadesDelProducto = (productosConPropiedades || []).filter((p) => {
+    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre).toLowerCase();
+    return (
+      p?.pxp_id === productoPrincipal?.pxp_id &&
+      propNombre &&
+      propNombre !== "blindaje plomob iombo" &&
+      propNombre !== "recubrimiento plomo blister"
+    );
+  });
+
   const propiedadesMap = new Map();
   propiedadesDelProducto.forEach((p) => {
-    if (!propiedadesMap.has(p.prop_nombre)) {
-      propiedadesMap.set(p.prop_nombre, p.valor);
+    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre);
+    const valor = normalizarTexto(p?.valor ?? p?.valor_propiedad ?? p?.val);
+
+    if (!propNombre || !valor || propiedadesMap.has(propNombre)) {
+      return;
     }
+
+    propiedadesMap.set(propNombre, valor);
   });
 
   propiedadesMap.forEach((valor, propNombre) => {
-    lineas.push(`${propNombre}: ${valor}`);
+    agregarBloqueTexto(`${propNombre}: ${valor}`);
   });
 
-  return lineas.length > 0 ? lineas.join("\n") : "—";
+  // 3. Opcionales selecionados como bloques
+  const opcionalesNormalizados = (opcionales || [])
+    .filter((opcional) => opcional && (opcional?.elemento_nombre || opcional?.nombre || opcional?.prop_nombre))
+    .map((opcional) => {
+      const atributos = Array.isArray(opcional?.atributos)
+        ? opcional.atributos.filter((attr) => normalizarTexto(attr?.valor))
+        : [];
+
+      const nombreOpcional = normalizarTexto(opcional?.elemento_nombre || opcional?.nombre || opcional?.prop_nombre);
+      const atributosTexto = atributos.map((attr) => ({
+        nombre: normalizarTexto(attr?.nombre || attr?.prop_nombre || attr?.propiedad_nombre),
+        valor: normalizarTexto(attr?.valor),
+      })).filter((attr) => attr.nombre && attr.valor);
+
+      const valorSimple = normalizarTexto(opcional?.valor ?? opcional?.valor_propiedad ?? opcional?.val);
+
+      if (nombreOpcional && atributosTexto.length > 0) {
+        return {
+          nombre: nombreOpcional,
+          atributos: atributosTexto,
+        };
+      }
+
+      if (nombreOpcional && valorSimple) {
+        return {
+          nombre: nombreOpcional,
+          atributos: [{ nombre: "valor", valor: valorSimple }],
+        };
+      }
+
+      return null;
+    })
+    .filter(Boolean);
+
+  opcionalesNormalizados.forEach((opcional) => {
+    if (opcional.atributos.length === 1) {
+      bloques.push(`${opcional.nombre}: ${opcional.atributos[0].valor}`);
+      return;
+    }
+
+    bloques.push(`${opcional.nombre}:`);
+    opcional.atributos.forEach((attr) => {
+      bloques.push(`  • ${attr.nombre}: ${attr.valor}`);
+    });
+  });
+
+  return bloques.length > 0 ? bloques.join("\n") : "—";
 };
 
 /**

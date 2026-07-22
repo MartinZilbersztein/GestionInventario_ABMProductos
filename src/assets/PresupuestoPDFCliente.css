@@ -221,6 +221,22 @@
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;
+  margin-top: 4px;
+}
+
+.producto-descripcion .descripcion-bloque {
+  display: block;
+  margin-top: 4px;
+}
+
+.producto-descripcion .descripcion-bloque:first-child {
+  margin-top: 0;
+}
+
+.producto-descripcion .descripcion-bloque--opcional {
+  margin-top: 6px;
+  padding-left: 6px;
+  border-left: 2px solid #dbeafe;
 }
 
 .opcional-nombre {

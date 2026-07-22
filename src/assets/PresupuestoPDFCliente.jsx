@@ -165,7 +165,23 @@ const PresupuestoPDFCliente = ({
                     <td className="col-nombre">
                       <div className="producto-nombre">{producto.nombre}</div>
                       <div className="producto-descripcion">
-                        {construirDescripcionProducto(producto, productos)}
+                        {construirDescripcionProducto(producto, productos, opcionalesProducto)
+                          .split("\n")
+                          .filter(Boolean)
+                          .map((linea, index) => {
+                            const isOpcionalTitle = linea.endsWith(":") && !linea.includes(": ");
+                            const isSubAttribute = linea.startsWith("  • ");
+
+                            return (
+                              <span
+                                key={`${producto.pxp_id}-${index}`}
+                                className={`descripcion-bloque ${isOpcionalTitle ? "descripcion-bloque--opcional" : ""}`}
+                                style={isSubAttribute ? { display: "block", marginLeft: 8 } : undefined}
+                              >
+                                {isSubAttribute ? linea.replace("  • ", "") : linea}
+                              </span>
+                            );
+                          })}
                       </div>
                     </td>
                     <td className="col-precio texto-derecha">
@@ -173,39 +189,15 @@ const PresupuestoPDFCliente = ({
                     </td>
                     <td className="col-cantidad texto-derecha">{producto.cantidad}</td>
                     <td className="col-total texto-derecha">
-                      {formatearPrecio(producto.subtotal)}
+                      {formatearPrecio(
+                        Number(producto.subtotal || 0) +
+                          opcionalesProducto.reduce(
+                            (acc, opc) => acc + Number(opc.subtotal ?? opc.preciounitario ?? 0),
+                            0
+                          )
+                      )}
                     </td>
                   </tr>
-
-                  {opcionalesProducto.map((opcional, optionalIndex) => (
-                    <tr
-                      key={`opcional-${producto.pxp_id}-${optionalIndex}`}
-                      className="fila-opcional"
-                    >
-                      <td className="col-nombre">
-                        <div className="opcional-nombre">{opcional.elemento_nombre}</div>
-                        {opcional.atributos.length > 0 && (
-                          <div className="opcional-atributos">
-                            {opcional.atributos.map((attr, attrIndex) => (
-                              <div
-                                className="opcional-atributo"
-                                key={`attr-${producto.pxp_id}-${optionalIndex}-${attrIndex}`}
-                              >
-                                {attr.nombre}: {attr.valor}
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </td>
-                      <td className="col-precio texto-derecha">
-                        {formatearPrecio(opcional.preciounitario)}
-                      </td>
-                      <td className="col-cantidad texto-derecha">{opcional.cantidad}</td>
-                      <td className="col-total texto-derecha">
-                        {formatearPrecio(opcional.subtotal)}
-                      </td>
-                    </tr>
-                  ))}
                 </Fragment>
               );
             })}
