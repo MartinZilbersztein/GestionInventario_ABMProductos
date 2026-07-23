@@ -8,13 +8,15 @@ import {
 } from "../utils/pdfHelpers";
 import "./PresupuestoPDFCliente.css";
 
+const PRESUPUESTO_HEADER_URL = "/headerCompleto.png";
+
 const PresupuestoPDFCliente = ({
   presupuesto,
   productos,
   opcionales,
   condicionesPago,
   condicionesEntrega,
-  imagenBanner = null,
+  imagenBanner = PRESUPUESTO_HEADER_URL,
 }) => {
   const IVA = 0.21;
 
@@ -106,36 +108,15 @@ const PresupuestoPDFCliente = ({
     <div id="pdf-content-cliente" className="pdf-cliente-container">
       {/* ============ CARÁTULA - ALTURA REDUCIDA ~120px ============ */}
       <div className="pdf-caratula-reducida">
-        {imagenBanner ? (
-          <img
-            src={imagenBanner}
-            alt="Banner"
-            className="banner-image"
-            onError={(e) => {
-              e.target.style.display = "none";
-            }}
-          />
-        ) : null}
-        <svg
-          width="100%"
-          height="120"
-          xmlns="http://www.w3.org/2000/svg"
-          className="banner-placeholder"
-        >
-          <rect width="100%" height="120" fill="#3b82f6" />
-          <text
-            x="50%"
-            y="60"
-            fontSize="32"
-            fontWeight="bold"
-            fill="white"
-            textAnchor="middle"
-            dominantBaseline="middle"
-            fontFamily="Arial, sans-serif"
-          >
-            PRESUPUESTO
-          </text>
-        </svg>
+        <img
+          src={imagenBanner || PRESUPUESTO_HEADER_URL}
+          alt="Header del presupuesto"
+          className="banner-image"
+          onError={(e) => {
+            e.target.onerror = null;
+            e.target.src = PRESUPUESTO_HEADER_URL;
+          }}
+        />
       </div>
 
       {/* ============ ENCABEZADO - SOLO CLIENTE Y FECHA ACTUAL ============ */}
@@ -176,7 +157,9 @@ const PresupuestoPDFCliente = ({
                               <span
                                 key={`${producto.pxp_id}-${index}`}
                                 className={`descripcion-bloque ${isOpcionalTitle ? "descripcion-bloque--opcional" : ""}`}
-                                style={isSubAttribute ? { display: "block", marginLeft: 8 } : undefined}
+                                style={
+                                  isSubAttribute ? { display: "block", marginLeft: 8 } : undefined
+                                }
                               >
                                 {isSubAttribute ? linea.replace("  • ", "") : linea}
                               </span>
@@ -239,8 +222,12 @@ const PresupuestoPDFCliente = ({
       </div>
 
       {/* ============ FOOTER ============ */}
-      <div className="pdf-footer">
-        <p>Gracias por su confianza</p>
+      <div className="pdf-footer-comercial">
+        <div className="footer-titulo">ELGA METALES - PROTECCIÓN RADIOLÓGICA</div>
+
+        <div className="footer-subtitulo">
+          Láminas de plomo, puertas plomadas, vidrios plomados, protección personal e instalaciones.
+        </div>
       </div>
     </div>
   );

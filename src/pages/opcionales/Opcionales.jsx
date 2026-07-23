@@ -72,7 +72,7 @@ const Opcionales = () => {
           {
             name: "descripcion",
             label: "Descripcion",
-            required: true,
+            required: false,
             defaultValue: objetoEditando?.descripcion || "",
           },
           {
@@ -156,7 +156,6 @@ const Opcionales = () => {
                       <th>Nombre</th>
                       <th>Descripción</th>
                       <th>Atributos</th>
-                      <th>Descripción</th>
                       <th className="col-editar">Editar</th>
                       <th className="col-eliminar">Eliminar</th>
                     </tr>
@@ -171,7 +170,6 @@ const Opcionales = () => {
                             ? c.propiedades.map((a) => a.nombre).join(", ")
                             : "-"}
                         </td>
-                        <td>{c.descripcion || "-"}</td>
                         <td className="col-editar">
                           <FaEdit
                             size={19}

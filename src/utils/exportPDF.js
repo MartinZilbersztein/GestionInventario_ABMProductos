@@ -51,15 +51,15 @@ export const exportPDFCliente = async (
 
     // Conversión proporcional
     const pageHeightPx = Math.floor((canvas.width * usableHeight) / usableWidth);
-    const filas = Array.from(
-      elemento.querySelectorAll(
-        ".fila-producto, .fila-opcional, .pdf-resumen, .pdf-condiciones, .pdf-footer"
-      )
-    ).map((fila) => {
-      const filaRect = fila.getBoundingClientRect();
-      const contRect = elemento.getBoundingClientRect();
+    const contRect = elemento.getBoundingClientRect();
 
-      return (filaRect.top - contRect.top) * 2;
+    const bloques = Array.from(elemento.querySelectorAll(".fila-producto")).map((fila) => {
+      const rect = fila.getBoundingClientRect();
+
+      return {
+        top: (rect.top - contRect.top) * 2,
+        bottom: (rect.bottom - contRect.top) * 2,
+      };
     });
 
     let renderedHeight = 0;
@@ -68,24 +68,29 @@ export const exportPDFCliente = async (
     while (renderedHeight < canvas.height) {
       let corte = renderedHeight + pageHeightPx;
 
-      const filaValida = filas
-        .filter((f) => f > renderedHeight + pageHeightPx * 0.7 && f < renderedHeight + pageHeightPx)
-        .pop();
+      // Buscar el primer producto que sería partido
+      const siguienteBloque = bloques.find(
+        (b) => b.top > renderedHeight && b.top < corte && b.bottom > corte
+      );
 
-      if (filaValida) {
-        corte = filaValida;
+      if (siguienteBloque) {
+        corte = siguienteBloque.top;
+      }
+
+      // Evitar páginas vacías
+      if (corte <= renderedHeight + 20) {
+        corte = Math.min(renderedHeight + pageHeightPx, canvas.height);
       }
 
       const pageCanvasHeight = Math.min(corte - renderedHeight, canvas.height - renderedHeight);
 
-      // Canvas temporal
       const pageCanvas = document.createElement("canvas");
       pageCanvas.width = canvas.width;
       pageCanvas.height = pageCanvasHeight;
 
-      const pageCtx = pageCanvas.getContext("2d");
+      const ctx = pageCanvas.getContext("2d");
 
-      pageCtx.drawImage(
+      ctx.drawImage(
         canvas,
         0,
         renderedHeight,
@@ -97,15 +102,16 @@ export const exportPDFCliente = async (
         pageCanvasHeight
       );
 
-      const pageData = pageCanvas.toDataURL("image/png", 1.0);
+      if (pageIndex > 0) pdf.addPage();
 
-      const pageImgHeight = (pageCanvas.height * imgWidth) / pageCanvas.width;
-
-      if (pageIndex > 0) {
-        pdf.addPage();
-      }
-
-      pdf.addImage(pageData, "PNG", margin, margin, imgWidth, pageImgHeight);
+      pdf.addImage(
+        pageCanvas.toDataURL("image/png"),
+        "PNG",
+        margin,
+        margin,
+        imgWidth,
+        (pageCanvas.height * imgWidth) / pageCanvas.width
+      );
 
       renderedHeight += pageCanvasHeight;
       pageIndex++;

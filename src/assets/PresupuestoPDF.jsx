@@ -1,10 +1,11 @@
 import { construirDescripcionProducto } from "../utils/pdfHelpers";
+import headerPDF from "./../../public/headerCompleto.png";
 
 const PresupuestoPDF = ({ presupuesto, lista }) => {
   return (
     <div id="pdf-content" style={{ padding: 20, width: 800 }}>
       {/* Carátula */}
-      <img src="/caratula.png" style={{ width: "100%", marginBottom: 20 }} />
+      <img src={headerPDF} style={{ width: "100%", marginBottom: 20 }} />
 
       {/* Datos */}
       <h2>Presupuesto #{presupuesto.id}</h2>
@@ -25,9 +26,7 @@ const PresupuestoPDF = ({ presupuesto, lista }) => {
           {lista.map((p) => (
             <tr key={p.pxp_id}>
               <td>{p.nombre}</td>
-              <td>
-                {construirDescripcionProducto(p, lista)}
-              </td>
+              <td>{construirDescripcionProducto(p, lista)}</td>
               <td>${p.preciounitario}</td>
               <td>${p.subtotal}</td>
             </tr>

@@ -14,14 +14,26 @@ const normalizarTexto = (valor) => {
   return String(valor).trim();
 };
 
+const normalizarClaveTexto = (valor) => {
+  return normalizarTexto(valor)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+};
+
 const obtenerValorBlindaje = (productoPrincipal, productosConPropiedades = []) => {
   const blindaje = (productosConPropiedades || []).find((p) => {
-    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre).toLowerCase();
+    const propNombre = normalizarTexto(
+      p?.prop_nombre || p?.nombre || p?.propiedad_nombre
+    ).toLowerCase();
     const propId = p?.prop_id ?? p?.id_propiedad ?? p?.id;
 
     return (
       p?.pxp_id === productoPrincipal?.pxp_id &&
-      (propId === 4 || propNombre === "blindaje plomob iombo" || propNombre === "recubrimiento plomo blister")
+      (propId === 4 ||
+        propNombre === "blindaje plomob iombo" ||
+        propNombre === "recubrimiento plomo blister")
     );
   });
 
@@ -51,7 +63,9 @@ export const construirDescripcionProducto = (
 
   // 2. Propiedades del producto (sin duplicados)
   const propiedadesDelProducto = (productosConPropiedades || []).filter((p) => {
-    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre).toLowerCase();
+    const propNombre = normalizarTexto(
+      p?.prop_nombre || p?.nombre || p?.propiedad_nombre
+    ).toLowerCase();
     return (
       p?.pxp_id === productoPrincipal?.pxp_id &&
       propNombre &&
@@ -64,33 +78,56 @@ export const construirDescripcionProducto = (
   propiedadesDelProducto.forEach((p) => {
     const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre);
     const valor = normalizarTexto(p?.valor ?? p?.valor_propiedad ?? p?.val);
+    const propId = p?.prop_id ?? p?.id_propiedad ?? p?.id;
+    const clavePropiedad = propId
+      ? `id:${propId}`
+      : `name:${normalizarClaveTexto(propNombre)}|value:${normalizarClaveTexto(valor)}`;
 
-    if (!propNombre || !valor || propiedadesMap.has(propNombre)) {
+    if (!propNombre || !valor || propiedadesMap.has(clavePropiedad)) {
       return;
     }
 
-    propiedadesMap.set(propNombre, valor);
+    propiedadesMap.set(clavePropiedad, { nombre: propNombre, valor });
   });
 
-  propiedadesMap.forEach((valor, propNombre) => {
-    agregarBloqueTexto(`${propNombre}: ${valor}`);
+  propiedadesMap.forEach(({ nombre, valor }) => {
+    agregarBloqueTexto(`${nombre}: ${valor}`);
   });
 
   // 3. Opcionales selecionados como bloques
   const opcionalesNormalizados = (opcionales || [])
-    .filter((opcional) => opcional && (opcional?.elemento_nombre || opcional?.nombre || opcional?.prop_nombre))
+    .filter(
+      (opcional) =>
+        opcional &&
+        (opcional?.elemento_nombre ||
+          opcional?.nombre ||
+          opcional?.nombre_opcional ||
+          opcional?.prop_nombre ||
+          opcional?.opcional_nombre)
+    )
     .map((opcional) => {
       const atributos = Array.isArray(opcional?.atributos)
         ? opcional.atributos.filter((attr) => normalizarTexto(attr?.valor))
         : [];
 
-      const nombreOpcional = normalizarTexto(opcional?.elemento_nombre || opcional?.nombre || opcional?.prop_nombre);
-      const atributosTexto = atributos.map((attr) => ({
-        nombre: normalizarTexto(attr?.nombre || attr?.prop_nombre || attr?.propiedad_nombre),
-        valor: normalizarTexto(attr?.valor),
-      })).filter((attr) => attr.nombre && attr.valor);
+      const nombreOpcional = normalizarTexto(
+        opcional?.elemento_nombre ||
+          opcional?.nombre ||
+          opcional?.nombre_opcional ||
+          opcional?.prop_nombre ||
+          opcional?.opcional_nombre ||
+          "Opcional"
+      );
+      const atributosTexto = atributos
+        .map((attr) => ({
+          nombre: normalizarTexto(attr?.nombre || attr?.prop_nombre || attr?.propiedad_nombre),
+          valor: normalizarTexto(attr?.valor),
+        }))
+        .filter((attr) => attr.nombre && attr.valor);
 
-      const valorSimple = normalizarTexto(opcional?.valor ?? opcional?.valor_propiedad ?? opcional?.val);
+      const valorSimple = normalizarTexto(
+        opcional?.valor ?? opcional?.valor_propiedad ?? opcional?.val
+      );
 
       if (nombreOpcional && atributosTexto.length > 0) {
         return {

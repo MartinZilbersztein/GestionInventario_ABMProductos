@@ -616,14 +616,92 @@ export const DBProvider = ({ children }) => {
     }
   };
 
+  const normalizarValoresPosibles = (valores) => {
+    if (Array.isArray(valores)) {
+      return valores
+        .filter((valor) => valor !== null && valor !== undefined && valor !== "")
+        .map((valor) => String(valor));
+    }
+
+    if (typeof valores === "string") {
+      return valores
+        .split(",")
+        .map((valor) => valor.trim())
+        .filter(Boolean);
+    }
+
+    return [];
+  };
+
   const traerPropiedadesDeProducto = async (productoId) => {
     try {
       const { data, error } = await supabase.rpc("obtener_propiedades", {
         p_id: Number(productoId),
       });
-      if (error) throw error;
-      // Si el array tiene elementos y el primero tiene nombre null, no hay nada disponible
-      return Array.isArray(data) ? (data.length > 0 && data[0].nombre === null ? [] : data) : [];
+
+      let propiedades = Array.isArray(data) ? data.filter(Boolean) : [];
+
+      if (
+        propiedades.length === 0 ||
+        propiedades.every((item) => !item?.nombre && !item?.prop_nombre)
+      ) {
+        const { data: producto, error: errProducto } = await supabase
+          .from("productos")
+          .select("id_tipo")
+          .eq("id", Number(productoId))
+          .single();
+
+        if (errProducto) throw errProducto;
+
+        const { data: relaciones, error: errRel } = await supabase
+          .from("tiposproductoxpropiedades")
+          .select("id_propiedad, propiedades (id, nombre, valores_posibles, precio)")
+          .eq("id_tipo", producto?.id_tipo);
+
+        if (errRel) throw errRel;
+
+        propiedades = (relaciones || []).map((rel) => ({
+          id: rel?.id_propiedad ?? rel?.propiedades?.id,
+          id_propiedad: rel?.id_propiedad ?? rel?.propiedades?.id,
+          nombre: rel?.propiedades?.nombre ?? rel?.nombre,
+          prop_nombre: rel?.propiedades?.nombre ?? rel?.nombre,
+          valores_posibles: normalizarValoresPosibles(rel?.propiedades?.valores_posibles),
+          precio: rel?.propiedades?.precio,
+        }));
+      }
+
+      if (!Array.isArray(propiedades)) return [];
+      if (propiedades.length > 0 && propiedades[0].nombre === null) return [];
+
+      const vistos = new Map();
+      const propiedadesUnicas = propiedades
+        .map((item) => ({
+          ...item,
+          id: item?.id ?? item?.id_propiedad ?? item?.prop_id,
+          id_propiedad: item?.id_propiedad ?? item?.id ?? item?.prop_id,
+          nombre: item?.nombre ?? item?.prop_nombre ?? item?.propiedad_nombre,
+          prop_nombre: item?.prop_nombre ?? item?.nombre ?? item?.propiedad_nombre,
+          valores_posibles: normalizarValoresPosibles(
+            item?.valores_posibles ?? item?.valores ?? item?.propiedades?.valores_posibles
+          ),
+        }))
+        .filter((item) => item?.id || item?.nombre)
+        .filter((item) => {
+          const idPropiedad = item?.id ?? item?.id_propiedad ?? item?.prop_id;
+          const clave = idPropiedad
+            ? `id:${idPropiedad}`
+            : `name:${String(item?.nombre ?? item?.prop_nombre ?? "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase()
+                .replace(/\s+/g, " ")}`;
+
+          if (vistos.has(clave)) return false;
+          vistos.set(clave, true);
+          return true;
+        });
+
+      return propiedadesUnicas;
     } catch (e) {
       console.error("Error traerPropiedadesDeProducto:", e);
       return [];

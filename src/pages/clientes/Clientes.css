@@ -1,3 +1,6 @@
+* {
+}
+
 .clientes-page {
   display: flex;
   min-height: 100vh;
@@ -63,6 +66,7 @@
 
 /* --- Tabla base estática --- */
 .tabla-estatica {
+  --tabla-font-size: 15px;
   background: white;
   border-radius: 10px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -79,7 +83,7 @@
 .tabla-estatica th,
 .tabla-estatica td {
   padding: 14px 16px;
-  font-size: 14px;
+  font-size: var(--tabla-font-size);
   color: #4b5563;
   text-align: left;
   white-space: normal;
@@ -90,7 +94,7 @@
 .tabla-estatica th {
   background: #f9fafb;
   font-weight: 600;
-  font-size: 15px;
+  font-size: calc(var(--tabla-font-size) + 1px);
   color: #374151;
   border-bottom: 2px solid #e5e7eb;
 }
@@ -132,7 +136,9 @@
 .tabla-estatica td.col-añadir svg,
 .tabla-estatica td.col-eliminar svg {
   cursor: pointer;
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    color 0.15s ease;
   text-align: center; /* centra horizontalmente */
   vertical-align: middle; /* centra verticalmente */
 }
@@ -145,6 +151,7 @@
 }
 
 /* --- Ejemplo: anchos específicos por tabla --- */
+
 /* Clientes */
 .tabla-clientes th:nth-child(1),
 .tabla-clientes td:nth-child(1) {
@@ -193,7 +200,7 @@
 .tabla-categorias td:nth-child(2) {
   width: 590px;
 }
-/*Atributos*/
+/*Opcionales*/
 .tabla-atributos th:nth-child(1),
 .tabla-atributos td:nth-child(1) {
   width: 130px;
@@ -206,6 +213,7 @@
 .tabla-atributos td:nth-child(3) {
   width: 260px;
 }
+
 /*Propiedades*/
 .tabla-propiedades th:nth-child(1),
 .tabla-propiedades td:nth-child(1) {
@@ -239,7 +247,7 @@
 .tabla-presupuestos th:nth-child(6),
 .tabla-presupuestos td:nth-child(6) {
   width: 55px;
-  text-align:center;
+  text-align: center;
 }
 /* Centrar encabezado */
 /* Presupuesto individual */
@@ -280,7 +288,7 @@
 .tabla-estatica.tabla-presupuesto table th:nth-child(8),
 .tabla-estatica.tabla-presupuesto table td:nth-child(8) {
   width: 100px; /* Opcionales */
-  text-align:Center;
+  text-align: Center;
 }
 
 /* Centrar ícono en el td */
@@ -291,7 +299,9 @@
 }
 
 .tabla-presupuestos td.col-verMas svg {
-  transition: transform 0.15s ease, color 0.15s ease;
+  transition:
+    transform 0.15s ease,
+    color 0.15s ease;
 }
 
 .tabla-presupuestos td.col-verMas svg:hover {
@@ -357,7 +367,9 @@
   padding: 6px 12px;
   cursor: pointer;
   font-weight: 500;
-  transition: 0.15s ease, color 0.15s ease;
+  transition:
+    0.15s ease,
+    color 0.15s ease;
 }
 
 .clientes-pagination button.enabled {

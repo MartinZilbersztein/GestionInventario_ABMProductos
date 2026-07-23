@@ -27,6 +27,7 @@ const VerPresupuesto = () => {
   const [errorFormAbierto, setErrorFormAbierto] = useState(false);
   const [textoErrorFormAbierto, setTextoErrorFormAbierto] = useState("");
   const [productos, setProductos] = useState([]);
+  const [listaCompleta, setListaCompleta] = useState([]);
   const [modalCondicionesAbierto, setModalCondicionesAbierto] = useState(false);
   const [condicionesPDFActuales, setCondicionesPDFActuales] = useState({
     condicionesPago: "",
@@ -61,6 +62,10 @@ const VerPresupuesto = () => {
   const [productosConOpcionales, setProductosConOpcionales] = useState([]);
   const [sinOpcionalesParaProducto, setSinOpcionalesParaProducto] = useState(false);
 
+  const productosPagina = useMemo(() => {
+    return [...listaCompleta];
+  }, [listaCompleta]);
+
   const exportPDF = async () => {
     const input = document.getElementById("pdf-content");
 
@@ -81,21 +86,46 @@ const VerPresupuesto = () => {
     setModalCondicionesAbierto(true);
   };
 
+  const cargarDatosPdf = async () => {
+    const [productosPedidoResp, opcionalesPedidoResp] = await Promise.all([
+      supabase.rpc("listar_productos_por_pedido", {
+        p_page: 1,
+        p_limit: 5000,
+        p_pedido_id: Number(id),
+      }),
+      supabase.rpc("obtener_elementos_de_pedido", {
+        p_id: id,
+      }),
+    ]);
+
+    const productosPdf = Array.isArray(productosPedidoResp?.data) ? productosPedidoResp.data : [];
+    const opcionalesPdf = Array.isArray(opcionalesPedidoResp?.data)
+      ? opcionalesPedidoResp.data
+      : [];
+
+    setListaCompleta(productosPdf);
+    setOpcionales(opcionalesPdf);
+
+    return {
+      productosPdf,
+      opcionalesPdf,
+    };
+  };
+
   const handleModalCondicionesSubmit = async ({ condicionesPago, condicionesEntrega }) => {
     try {
       setModalCondicionesAbierto(false);
       setCondicionesPDFActuales({ condicionesPago, condicionesEntrega });
 
-      // Esperar a que el componente PDF se renderice con las nuevas condiciones
-      setTimeout(async () => {
-        await exportPDFCliente(
-          presupuesto,
-          lista,
-          opcionales,
-          { condicionesPago, condicionesEntrega },
-          `presupuesto_cliente_${presupuesto?.id || "documento"}.pdf`
-        );
-      }, 200);
+      const { productosPdf, opcionalesPdf } = await cargarDatosPdf();
+
+      await exportPDFCliente(
+        presupuesto,
+        productosPdf,
+        opcionalesPdf,
+        { condicionesPago, condicionesEntrega },
+        `presupuesto_cliente_${presupuesto?.id || "documento"}.pdf`
+      );
     } catch (error) {
       console.error("Error al generar PDF:", error);
       setTextoErrorFormAbierto("Error al generar el PDF");
@@ -104,17 +134,37 @@ const VerPresupuesto = () => {
   };
 
   useEffect(() => {
-    if (!lista) return;
+    if (!productosPagina || productosPagina.length === 0) {
+      setListaOrganizada({});
+      return;
+    }
 
-    setListaOrganizada(obtenerOpcionalesDeLista(organizarListaPorIDs(lista)));
-  }, [lista, opcionales]);
+    const listaActual = productosPagina.map((item) => ({ ...item }));
+    setListaOrganizada(obtenerOpcionalesDeLista(organizarListaPorIDs(listaActual)));
+  }, [productosPagina, opcionales]);
 
   // Solicitar otra vez los datos de la bd para actualizarlos en la tabla
-  async function refrescar() {
-    await listarDB(1, null, null, "listar_productos_por_pedido", {
+  async function refrescar(pagina = page) {
+    await listarDB(pagina, null, null, "listar_productos_por_pedido", {
       type: "array_with_total_count",
       extraParams: { p_pedido_id: Number(id) },
     });
+
+    const { data: productosPedidoCompleto } = await supabase.rpc("listar_productos_por_pedido", {
+      p_page: 1,
+      p_limit: 10000,
+      p_pedido_id: Number(id),
+    });
+
+    const listaNormalizada = Array.isArray(productosPedidoCompleto)
+      ? [...productosPedidoCompleto].sort((a, b) => {
+          const aId = Number(a?.pxp_id ?? a?.id ?? 0);
+          const bId = Number(b?.pxp_id ?? b?.id ?? 0);
+          return aId - bId;
+        })
+      : [];
+
+    setListaCompleta(listaNormalizada);
 
     const opcData =
       (
@@ -146,7 +196,7 @@ const VerPresupuesto = () => {
       const pres = await traerPresupuestoPorId(id);
       setPresupuesto(pres);
 
-      await refrescar();
+      await refrescar(1);
 
       const productosDisponibles = await traerDatosTabla("productos");
       setProductos(productosDisponibles);
@@ -155,23 +205,28 @@ const VerPresupuesto = () => {
     cargarTodo();
   }, [id]);
 
+  useEffect(() => {
+    if (!id) return;
+    refrescar(page);
+  }, [id, page]);
+
   // =====================================================
   // RESUMEN
   // =====================================================
   const resumen = useMemo(() => {
-    const cantidad = new Set(lista.map((r) => r.pxp_id)).size;
+    const cantidad = new Set(listaCompleta.map((r) => r.pxp_id)).size;
 
-    let subtotal = [...new Map(lista.map((p) => [p.pxp_id, p])).values(), ...opcionales].reduce(
-      (acc, p) => {
-        const precioBase = Number(p.subtotal ?? p.precio ?? p.preciounitario ?? 0);
-        return acc + precioBase;
-      },
-      0
-    );
+    let subtotal = [
+      ...new Map(listaCompleta.map((p) => [p.pxp_id, p])).values(),
+      ...opcionales,
+    ].reduce((acc, p) => {
+      const precioBase = Number(p.subtotal ?? p.precio ?? p.preciounitario ?? 0);
+      return acc + precioBase;
+    }, 0);
 
     const total = subtotal * (1 + IVA);
     return { cantidad, subtotal, total };
-  }, [lista, opcionales]);
+  }, [listaCompleta, opcionales]);
 
   const [formAbierto, setFormAbierto] = useState(null);
 
@@ -431,7 +486,7 @@ const VerPresupuesto = () => {
       }
     }
 
-    await refrescar();
+    await refrescar(page);
     setFormAbierto(null);
     setProductoForm(null);
     setFieldsAgregarProductoOpcional([]);
@@ -452,19 +507,26 @@ const VerPresupuesto = () => {
       .select("*")
       .eq("id_pedidoxproducto", objetoEditando.pxp_id);
 
-    const { data: props } = await supabase.rpc("obtener_propiedades", {
-      p_id: payload.producto_id,
-    });
-
-    const propsValidas = (props || []).filter((el) => el.id !== null);
+    const props = await traerPropiedadesDeProducto(payload.producto_id);
+    const propsValidas = (props || []).filter(
+      (el) => (el.id ?? el.id_propiedad ?? el.prop_id) !== null
+    );
 
     setData(
       propsValidas.map((el) => {
-        const match = resp.find((a) => a.id_propiedad == el.id);
+        const propId = el.id ?? el.id_propiedad ?? el.prop_id;
+        const match = resp.find((a) => Number(a.id_propiedad) === Number(propId));
 
         return {
           ...el,
+          id: propId,
+          id_propiedad: propId,
           valor: match?.valor ?? "",
+          valores_posibles: Array.isArray(el.valores_posibles)
+            ? el.valores_posibles
+            : Array.isArray(el.valores)
+              ? el.valores
+              : [],
         };
       })
     );
@@ -496,7 +558,27 @@ const VerPresupuesto = () => {
     console.log("atributos: " + (hasAtributos ? "lol" : "null"));
     console.log("opcionales: " + (hasOpcionales ? "lol" : "null"));
 
-    setData(atributosData);
+    const atributosNormalizados = (atributosData || []).map((propiedad) => {
+      const propId = propiedad.id ?? propiedad.id_propiedad ?? propiedad.prop_id;
+      const propNombre = propiedad.nombre ?? propiedad.prop_nombre ?? propiedad.propiedad_nombre;
+      const valoresPosibles = Array.isArray(propiedad.valores_posibles)
+        ? propiedad.valores_posibles
+        : Array.isArray(propiedad.valores)
+          ? propiedad.valores
+          : [];
+
+      return {
+        ...propiedad,
+        id: propId,
+        id_propiedad: propId,
+        nombre: propNombre,
+        prop_nombre: propNombre,
+        valores_posibles: valoresPosibles,
+        valor: propiedad.valor ?? "",
+      };
+    });
+
+    setData(atributosNormalizados);
     setProductoForm(payload);
     setOpcionalesDisponibles(opcionalesProd);
     setSinOpcionalesParaProducto(!hasOpcionales);
@@ -519,7 +601,7 @@ const VerPresupuesto = () => {
           pxp_id: pxp?.pedidoXProductoId || pxp?.pedidoXProductoId || null,
         }));
 
-        await refrescar();
+        await refrescar(page);
         setFormAbierto(null);
         setProductoForm(null);
       } catch (err) {
@@ -544,7 +626,7 @@ const VerPresupuesto = () => {
         );
 
         // 🔥 AGREGAR ESTO
-        await listarDB(1, null, null, "listar_productos_por_pedido", {
+        await listarDB(page, null, null, "listar_productos_por_pedido", {
           type: "array_with_total_count",
           extraParams: { p_pedido_id: Number(id) },
         });
@@ -568,28 +650,35 @@ const VerPresupuesto = () => {
     if (!data) return;
 
     setFieldsAgregarProducto2(
-      data.map((propiedad) => ({
-        name: propiedad.id,
-        required: true,
-        noLabel: !propiedad.valores_posibles.includes("Personalizado"),
-        label: propiedad.nombre,
-        defaultValue: propiedad.valor || "",
-        customRender:
-          propiedad.valores_posibles.includes("Personalizado") &&
-          propiedad.valores_posibles.length == 1
-            ? null
-            : ({ value, onChange }) => (
-                <SelectSingleAtributo
-                  label={propiedad.nombre}
-                  atributos={propiedad.valores_posibles
-                    .filter((n) => n != "Personalizado")
-                    .map((n) => ({ nombre: n, id: n }))}
-                  value={value}
-                  onChange={onChange}
-                  custom={propiedad.valores_posibles.includes("Personalizado")}
-                />
-              ),
-      }))
+      data.map((propiedad) => {
+        const propId = propiedad.id ?? propiedad.id_propiedad ?? propiedad.prop_id;
+        const valoresPosibles = Array.isArray(propiedad.valores_posibles)
+          ? propiedad.valores_posibles
+          : [];
+        const esPersonalizado = valoresPosibles.includes("Personalizado");
+
+        return {
+          name: propId,
+          required: true,
+          noLabel: !esPersonalizado,
+          label: propiedad.nombre || propiedad.prop_nombre || "Atributo",
+          defaultValue: propiedad.valor || "",
+          customRender:
+            esPersonalizado && valoresPosibles.length === 1
+              ? null
+              : ({ value, onChange }) => (
+                  <SelectSingleAtributo
+                    label={propiedad.nombre || propiedad.prop_nombre || "Atributo"}
+                    atributos={valoresPosibles
+                      .filter((n) => n !== "Personalizado")
+                      .map((n) => ({ nombre: n, id: n }))}
+                    value={value}
+                    onChange={onChange}
+                    custom={esPersonalizado}
+                  />
+                ),
+        };
+      })
     );
   }, [data]);
 
@@ -690,7 +779,7 @@ const VerPresupuesto = () => {
       setFormAbierto("prod_opcionales");
     } else {
       setSinOpcionalesParaProducto(false);
-      await refrescar();
+      await refrescar(page);
       setFormAbierto(null);
       setProductoForm(null);
     }
@@ -762,7 +851,7 @@ const VerPresupuesto = () => {
       }
     }
 
-    await refrescar();
+    await refrescar(page);
     setFormAbierto(null);
     setFieldsAgregarProductoOpcionalesStep([]);
     setOpcionalesDisponibles([]);
@@ -786,7 +875,7 @@ const VerPresupuesto = () => {
       propiedades,
       descripcion
     );
-    await refrescar();
+    await refrescar(page);
     setFormAbierto(null);
     setProductoForm(null);
     setObjetoEditando(null);
@@ -801,7 +890,7 @@ const VerPresupuesto = () => {
       pxp_id: p.pxp_id,
     });
 
-    await refrescar();
+    await refrescar(page);
   };
 
   const handleEliminarOpcional = async (o) => {
@@ -810,7 +899,7 @@ const VerPresupuesto = () => {
       e_id: o.id,
     });
 
-    await refrescar();
+    await refrescar(page);
   };
 
   const organizarListaElementosPorIDs = (l) =>
@@ -828,14 +917,25 @@ const VerPresupuesto = () => {
     }, {});
 
   function listaDePropiedades(producto) {
-    let str = "";
+    const lineas = [];
+    const vistos = new Set();
 
     for (const p of producto) {
-      if (!p.prop_nombre) continue; // El producto no tiene propiedades
-      str += p.prop_nombre + ": " + p.valor + "\n";
+      if (!p.prop_nombre || !p.valor) continue;
+
+      const clave = `${p.prop_nombre} ${p.valor}`
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/\s+/g, " ");
+
+      if (vistos.has(clave)) continue;
+
+      vistos.add(clave);
+      lineas.push(`${p.prop_nombre}: ${p.valor}`);
     }
 
-    return str || "-";
+    return lineas.join("\n") || "-";
   }
 
   const formatearPrecio = (valor) => {
@@ -1090,24 +1190,6 @@ const VerPresupuesto = () => {
                 </table>
               )}
             </div>
-
-            {/* ================= PAGINACIÓN ================= */}
-            <div className="clientes-pagination">
-              <button disabled={page === 1} onClick={() => setPage((p) => Math.max(p - 1, 1))}>
-                Anterior
-              </button>
-
-              <span>
-                Página {page} de {totalPages || 1}
-              </span>
-
-              <button
-                disabled={page === totalPages}
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-              >
-                Siguiente
-              </button>
-            </div>
           </div>
         </section>
       </main>
@@ -1356,7 +1438,7 @@ const VerPresupuesto = () => {
       <div style={{ position: "absolute", left: "-9999px", top: "-9999px" }}>
         <PresupuestoPDFCliente
           presupuesto={presupuesto}
-          productos={lista}
+          productos={listaCompleta}
           opcionales={opcionales}
           condicionesPago={condicionesPDFActuales.condicionesPago}
           condicionesEntrega={condicionesPDFActuales.condicionesEntrega}
