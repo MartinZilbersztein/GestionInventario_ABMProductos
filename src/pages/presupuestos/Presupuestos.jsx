@@ -47,14 +47,44 @@ const Presupuestos = () => {
   } = useDB();
 
   useEffect(() => {
-    listarDB(page, null, null, "listar_pedidos_con_cliente", { type: "array_with_total_count" });
+    setPage(1);
 
+    const cargarInicial = async () => {
+      await listarDB(1, null, null, "listar_pedidos_con_cliente", {
+        type: "array_with_total_count",
+      });
+
+      const data = await traerDatosTabla("clientes");
+      setClientes(data);
+    };
+
+    cargarInicial();
+  }, []);
+  useEffect(() => {
+    const cargar = async () => {
+      await listarDB(page, null, null, "listar_pedidos_con_cliente", {
+        type: "array_with_total_count",
+      });
+    };
+
+    cargar();
+  }, [page]);
+  useEffect(() => {
     const cargarClientes = async () => {
       const data = await traerDatosTabla("clientes");
       setClientes(data);
     };
+
     cargarClientes();
+  }, []);
+  useEffect(() => {
+    console.log("CAMBIO PAGE:", page);
   }, [page]);
+
+  useEffect(() => {
+    console.log("DATOS:", lista);
+    console.log("TOTAL:", totalCount);
+  }, [lista, totalCount]);
 
   const pedirConfirmDelete = (id, tabla, rpcName = null) => {
     setConfirmDelete({ abierto: true, id, tabla, rpcName });
@@ -192,7 +222,11 @@ const Presupuestos = () => {
                           />
                         </td>
                         <td className="col-editar">
-                          <FaEdit color={iconColor} size={18} onClick={() => editarObjetoDB(p, tabla)} />
+                          <FaEdit
+                            color={iconColor}
+                            size={18}
+                            onClick={() => editarObjetoDB(p, tabla)}
+                          />
                         </td>
                         <td className="col-eliminar">
                           <FaTrashAlt
@@ -211,25 +245,27 @@ const Presupuestos = () => {
             </div>
 
             <div className="clientes-pagination">
-              <button
-                className={page === 1 ? "disabled" : "enabled"}
-                onClick={() => setPage((p) => Math.max(p - 1, 1))}
-                disabled={page === 1}
-              >
-                Anterior
-              </button>
+              <div className="clientes-pagination">
+                <button
+                  className={page <= 1 ? "disabled" : "enabled"}
+                  onClick={() => setPage((p) => Math.max(Number(p) - 1, 1))}
+                  disabled={page <= 1}
+                >
+                  Anterior
+                </button>
 
-              <span>
-                Página {page} de {totalPages || 1}
-              </span>
+                <span>
+                  Página {Math.max(page, 1)} de {Math.max(totalPages, 1)}
+                </span>
 
-              <button
-                className={page === totalPages ? "disabled" : "enabled"}
-                onClick={() => setPage((p) => Math.min(p + 1, totalPages))}
-                disabled={page === totalPages}
-              >
-                Siguiente
-              </button>
+                <button
+                  className={page >= totalPages ? "disabled" : "enabled"}
+                  onClick={() => setPage((p) => Math.min(Number(p) + 1, Math.max(totalPages, 1)))}
+                  disabled={page >= totalPages}
+                >
+                  Siguiente
+                </button>
+              </div>
             </div>
           </div>
         </section>

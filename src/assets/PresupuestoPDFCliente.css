@@ -1,145 +1,178 @@
 /* ============================================
    CONTENEDOR PRINCIPAL - ESTILOS PARA PDF
    ============================================ */
+
 .pdf-cliente-container {
-  --pdf-table-font-size: 12px;
+  /* ==========================
+     VARIABLES DE TAMAÑO
+     ========================== */
+
+  --pdf-font-size-base: 12px;
+
+  /* Cliente */
+  --pdf-font-size-cliente: 28px;
+
+  /* Tabla encabezados */
+  --pdf-font-size-tabla-header: 15px;
+
+  /* Producto */
+  --pdf-font-size-producto: 16px;
+
+  /* Descripción producto */
+  --pdf-font-size-descripcion: 13px;
+
+  /* Opcionales */
+  --pdf-font-size-opcional: 10px;
+
+  /* Precio / cantidad / subtotal */
+  --pdf-font-size-precio: 15px;
+
+  /* Resumen */
+  --pdf-font-size-resumen: 11px;
+  --pdf-font-size-total: 13px;
+
   width: 210mm;
   padding: 15mm;
+
   background: white;
+
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  font-size: 12px;
+
+  font-size: var(--pdf-font-size-base);
+
   color: #333;
+
   box-sizing: border-box;
+
   display: flex;
   flex-direction: column;
 }
 
 /* ============================================
-   CARÁTULA / BANNER - HEADER FIJO PARA PDF
+   CARÁTULA / BANNER
    ============================================ */
+
 .pdf-caratula-reducida {
   width: 100%;
+
   margin-bottom: 10mm;
+
   page-break-after: avoid;
+
   overflow: hidden;
+
   display: flex;
+
   align-items: center;
+
   justify-content: center;
 }
 
 .banner-image {
   width: 90%;
+
   height: auto;
+
   display: block;
+
   object-fit: contain;
+
   object-position: center;
+
   background: white;
 }
 
 /* ============================================
-   ENCABEZADO SIMPLIFICADO - SOLO CLIENTE Y FECHA
+   ENCABEZADO CLIENTE
    ============================================ */
+
 .pdf-header-simple {
   text-align: center;
+
   margin-bottom: 20px;
+
   padding-bottom: 12px;
+
   border-bottom: 2px solid #3b82f6;
 }
 
 .titulo-cliente {
   margin: 0 0 8px 0;
-  font-size: 18px;
+
+  font-size: var(--pdf-font-size-cliente);
+
   font-weight: 600;
+
   color: #1a1a1a;
 }
 
 .fecha-exportacion {
   margin: 0;
+
   font-size: 10px;
+
   color: #666;
+
   font-weight: normal;
-}
-
-/* Mantener compatibilidad con versión anterior si existe */
-.pdf-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 25px;
-  border-bottom: 2px solid #ddd;
-  padding-bottom: 15px;
-}
-
-.header-section {
-  flex: 1;
-}
-
-.titulo-presupuesto {
-  margin: 0 0 10px 0;
-  font-size: 24px;
-  font-weight: bold;
-  color: #1a1a1a;
-}
-
-.info-presupuesto {
-  margin: 0;
-}
-
-.info-presupuesto p {
-  margin: 5px 0;
-  display: flex;
-  gap: 10px;
-}
-
-.cliente-info p {
-  margin: 5px 0;
-  display: flex;
-  gap: 10px;
-}
-
-.label {
-  font-weight: 600;
-  color: #555;
-  min-width: 120px;
-}
-
-.value {
-  color: #1a1a1a;
-  font-weight: 500;
 }
 
 /* ============================================
    TABLA DE PRODUCTOS
    ============================================ */
+
 .pdf-table-container {
   margin-bottom: 20px;
+
   flex-grow: 1;
 }
 
 .pdf-table {
   width: 100%;
+
   border-collapse: collapse;
+
   margin-bottom: 10px;
 }
 
 .pdf-table thead {
   background-color: #3b82f6;
+
   color: white;
 }
 
+/* Encabezado columnas */
+
 .pdf-table th {
   padding: 10px;
+
   text-align: left;
+
   font-weight: 600;
+
   border: 1px solid #3b82f6;
-  font-size: var(--pdf-table-font-size);
+
+  font-size: var(--pdf-font-size-tabla-header);
 }
+
+/* Celdas normales */
 
 .pdf-table td {
   padding: 10px;
+
   border: 1px solid #ddd;
+
   vertical-align: top;
-  font-size: var(--pdf-table-font-size);
 }
+
+/* IMPORTANTE:
+   Quitamos la regla que pisaba todos los tamaños:
+   
+   .pdf-table td,
+   .pdf-table th {
+      font-size: var(--pdf-price-size);
+   }
+
+*/
 
 .pdf-table tbody tr {
   page-break-inside: avoid;
@@ -151,79 +184,85 @@
 
 .fila-producto td {
   border-color: #999;
+
   page-break-inside: avoid;
+
   break-inside: avoid;
 }
 
-.fila-opcional td {
-  padding: 8px 10px 8px 24px;
-  font-size: 10px;
-  background-color: transparent;
+/* ============================================
+   COLUMNAS
+   ============================================ */
 
-  border-top: none;
-  border-bottom: 1px solid #ddd;
-  border-left: 1px solid #ddd;
-  border-right: 1px solid #ddd;
-
-  page-break-inside: avoid;
-  break-inside: avoid;
-}
-
-.opcional-atributos {
-  margin-top: 4px;
-  margin-left: 0;
-  font-size: 9px;
-  color: #555;
-  line-height: 1.5;
-}
-
-.opcional-atributo {
-  margin-top: 2px;
-}
-
-/* Columnas */
 .col-nombre {
   width: 45%;
 }
 
 .col-precio {
   width: 18%;
+
   text-align: right;
+
+  font-size: var(--pdf-font-size-precio);
 }
 
 .col-cantidad {
   width: 12%;
+
   text-align: center;
+
+  font-size: var(--pdf-font-size-precio);
 }
 
 .col-total {
   width: 15%;
+
   text-align: right;
+
   font-weight: 600;
+
+  font-size: var(--pdf-font-size-precio);
 }
 
 .texto-derecha {
   text-align: right;
 }
 
-/* Nombres de productos y descripciones */
+/* ============================================
+   NOMBRE Y DESCRIPCIÓN PRODUCTO
+   ============================================ */
+
 .producto-nombre {
   font-weight: 600;
+
   margin-bottom: 5px;
+
   color: #1a1a1a;
+
+  /* Ahora sí controla el título */
+
+  font-size: var(--pdf-font-size-producto);
 }
 
 .producto-descripcion {
-  font-size: 11px;
+  /* Ahora sí controla la descripción */
+
+  font-size: var(--pdf-font-size-descripcion);
+
   color: #666;
+
   line-height: 1.45;
+
   white-space: pre-wrap;
+
   word-break: break-word;
+
   margin-top: 4px;
 }
 
 .producto-descripcion .descripcion-bloque {
   display: block;
+
   margin-top: 4px;
 }
 
@@ -233,62 +272,118 @@
 
 .producto-descripcion .descripcion-bloque--opcional {
   margin-top: 6px;
+
   padding-left: 6px;
+
   border-left: 2px solid #dbeafe;
 }
 
-.opcional-nombre {
-  font-size: 10px;
-  color: #222;
-  font-weight: 500;
+/* ============================================
+   OPCIONALES
+   ============================================ */
+
+.fila-opcional td {
+  padding: 8px 10px 8px 24px;
+
+  font-size: var(--pdf-font-size-opcional);
+
+  background-color: transparent;
+
+  border-top: none;
+
+  border-bottom: 1px solid #ddd;
+
+  border-left: 1px solid #ddd;
+
+  border-right: 1px solid #ddd;
+
+  page-break-inside: avoid;
+
+  break-inside: avoid;
 }
 
+.opcional-atributos {
+  margin-top: 4px;
+
+  margin-left: 0;
+
+  font-size: var(--pdf-font-size-opcional);
+
+  color: #555;
+
+  line-height: 1.5;
+}
+
+.opcional-atributo {
+  margin-top: 2px;
+}
 /* ============================================
    RESUMEN DE VALORES
    ============================================ */
+
 .pdf-resumen {
   margin: 15px 0;
+
   border-top: 2px solid #ddd;
+
   padding-top: 10px;
+
   display: flex;
+
   flex-direction: column;
+
   align-items: flex-end;
+
   gap: 5px;
 }
 
 .resumen-fila {
   display: flex;
+
   gap: 15px;
-  font-size: 11px;
+
+  font-size: var(--pdf-font-size-resumen);
 }
 
 .resumen-fila.total {
-  font-size: 13px;
+  font-size: var(--pdf-font-size-total);
+
   font-weight: bold;
+
   color: #1a1a1a;
+
   border-top: 1px solid #999;
+
   padding-top: 8px;
+
   margin-top: 8px;
 }
 
 .resumen-label {
   min-width: 120px;
+
   font-weight: 500;
 }
 
 .resumen-valor {
   min-width: 80px;
+
   text-align: right;
+
   font-weight: 600;
 }
 
 /* ============================================
    CONDICIONES
    ============================================ */
+
 .pdf-condiciones {
   margin: 15px 0;
+
   padding: 10px;
+
   background-color: #f5f5f5;
+
   border-left: 3px solid #3b82f6;
 }
 
@@ -298,64 +393,94 @@
 
 .condiciones-bloque h3 {
   margin: 0 0 5px 0;
+
   font-size: 11px;
+
   font-weight: bold;
+
   color: #1a1a1a;
 }
 
 .condiciones-bloque p {
   margin: 0;
+
   font-size: 10px;
+
   color: #333;
+
   line-height: 1.4;
+
   white-space: pre-wrap;
+
   word-break: break-word;
 }
 
 /* ============================================
    FOOTER
    ============================================ */
+
 .pdf-footer {
   text-align: center;
+
   padding-top: 15px;
+
   border-top: 1px solid #ddd;
+
   font-size: 11px;
+
   color: #666;
+
   margin-top: auto;
 }
 
 .pdf-footer-comercial {
   margin-top: 18mm;
+
   padding-top: 8mm;
+
   border-top: 2px solid #d6d6d6;
+
   text-align: center;
 }
 
 .footer-titulo {
   display: inline-block;
+
   background: #003366;
+
   color: #f6a400;
+
   font-size: 18px;
+
   font-weight: 700;
+
   padding: 4px 12px;
+
   text-transform: uppercase;
 }
 
 .footer-subtitulo {
   margin-top: 8px;
+
   font-size: 15px;
+
   font-weight: 700;
+
   color: #111;
+
   line-height: 1.35;
 }
 
 /* ============================================
-   ESTILOS PARA IMPRESIÓN/PDF
+   ESTILOS PARA IMPRESIÓN / PDF
    ============================================ */
+
 @media print {
   .pdf-cliente-container {
     padding: 0;
+
     width: auto;
+
     height: auto;
   }
 
@@ -366,13 +491,16 @@
   .pdf-table tbody tr {
     page-break-inside: avoid;
   }
+
   .fila-producto {
     break-inside: avoid;
+
     page-break-inside: avoid;
   }
 
   .fila-opcional {
     break-inside: avoid;
+
     page-break-inside: avoid;
   }
 
@@ -403,39 +531,46 @@
 
 .pdf-table tr {
   page-break-inside: avoid;
+
   break-inside: avoid;
 }
 
 .pdf-table td,
 .pdf-table th {
   page-break-inside: avoid;
+
   break-inside: avoid;
 }
 
-/* Cada producto + opcionales intenta mantenerse unido */
+/* Producto completo */
+
 .fila-producto,
 .fila-opcional {
   page-break-inside: avoid;
+
   break-inside: avoid;
 }
 
-/* Evitar que encabezados queden solos */
+/* Mantener encabezado tabla al cambiar página */
+
 .pdf-table thead {
   display: table-header-group;
 }
 
-/* Evitar footer separado */
+/* Footer separado */
+
 .pdf-footer {
   page-break-inside: avoid;
+
   break-inside: avoid;
 }
 
-/* Mejor comportamiento multihoja */
+/* Evitar recortes */
+
 .pdf-cliente-container {
   overflow: visible !important;
 }
 
-/* Evitar recortes raros */
 .pdf-table-container {
   overflow: visible !important;
 }

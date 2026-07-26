@@ -94,7 +94,7 @@ const VerPresupuesto = () => {
         p_pedido_id: Number(id),
       }),
       supabase.rpc("obtener_elementos_de_pedido", {
-        p_id: id,
+        p_id: Number(id),
       }),
     ]);
 
@@ -102,9 +102,18 @@ const VerPresupuesto = () => {
     const opcionalesPdf = Array.isArray(opcionalesPedidoResp?.data)
       ? opcionalesPedidoResp.data
       : [];
+    const productosOrdenados = [...productosPdf].sort((a, b) => {
+      const nombreA = (a.tipo_nombre ?? a.nombre ?? "").toLowerCase();
+      const nombreB = (b.tipo_nombre ?? b.nombre ?? "").toLowerCase();
 
-    setListaCompleta(productosPdf);
-    setOpcionales(opcionalesPdf);
+      const aEsTrabajo = nombreA === "trabajo de obra";
+      const bEsTrabajo = nombreB === "trabajo de obra";
+
+      if (aEsTrabajo && !bEsTrabajo) return 1;
+      if (!aEsTrabajo && bEsTrabajo) return -1;
+
+      return 0;
+    });
 
     return {
       productosPdf,
@@ -155,17 +164,30 @@ const VerPresupuesto = () => {
       p_limit: 10000,
       p_pedido_id: Number(id),
     });
-
+    console.log("PRODUCTOS COMPLETOS:", productosPedidoCompleto);
     const listaNormalizada = Array.isArray(productosPedidoCompleto)
-      ? [...productosPedidoCompleto].sort((a, b) => {
-          const aId = Number(a?.pxp_id ?? a?.id ?? 0);
-          const bId = Number(b?.pxp_id ?? b?.id ?? 0);
-          return aId - bId;
-        })
+      ? [...productosPedidoCompleto]
       : [];
+    const listaOrdenada = listaNormalizada.sort((a, b) => {
+      const aEsTrabajo =
+        a.tipo_nombre?.toLowerCase() === "trabajo de obra" ||
+        a.nombre?.toLowerCase() === "trabajo de obra";
 
-    setListaCompleta(listaNormalizada);
+      const bEsTrabajo =
+        b.tipo_nombre?.toLowerCase() === "trabajo de obra" ||
+        b.nombre?.toLowerCase() === "trabajo de obra";
 
+      if (aEsTrabajo && !bEsTrabajo) return 1;
+      if (!aEsTrabajo && bEsTrabajo) return -1;
+
+      return 0;
+    });
+    const productosUnicos = [...new Map(listaOrdenada.map((p) => [p.pxp_id, p])).values()];
+    console.log(
+      "ORDEN FINAL TABLA:",
+      productosUnicos.map((p) => p.tipo_nombre || p.nombre)
+    );
+    setListaCompleta(productosUnicos);
     const opcData =
       (
         await supabase.rpc("obtener_elementos_de_pedido", {
@@ -917,17 +939,20 @@ const VerPresupuesto = () => {
     }, {});
 
   function listaDePropiedades(producto) {
+    console.log("listaDePropiedades recibe:", producto);
+
+    if (!Array.isArray(producto)) {
+      console.log("PRODUCTO INVALIDO:", producto);
+      return "";
+    }
+
     const lineas = [];
     const vistos = new Set();
 
     for (const p of producto) {
       if (!p.prop_nombre || !p.valor) continue;
 
-      const clave = `${p.prop_nombre} ${p.valor}`
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/\s+/g, " ");
+      const clave = `${p.prop_nombre}-${p.valor}`;
 
       if (vistos.has(clave)) continue;
 
@@ -935,7 +960,7 @@ const VerPresupuesto = () => {
       lineas.push(`${p.prop_nombre}: ${p.valor}`);
     }
 
-    return lineas.join("\n") || "-";
+    return lineas.join(", ");
   }
 
   const formatearPrecio = (valor) => {
@@ -1039,9 +1064,7 @@ const VerPresupuesto = () => {
                     </tr>
                   </thead>
                   <tbody>
-                    {Object.keys(listaOrganizada).map((id, i) => {
-                      let p = listaOrganizada[id][0];
-
+                    {productosPagina.map((p, i) => {
                       return (
                         <Fragment key={i}>
                           <tr>
@@ -1051,7 +1074,7 @@ const VerPresupuesto = () => {
                             <td>${Number(p.preciounitario).toFixed(2)}</td>
                             <td>{p.cantidad}</td>
                             <td>${Number(p.subtotal).toFixed(2)}</td>
-                            <td>{listaDePropiedades(listaOrganizada[id])}</td>
+                            <td>{listaDePropiedades(listaOrganizada[p.pxp_id]?.propiedades)}</td>
                             <td className="col-verMas">
                               <FaPlus
                                 size={18}
@@ -1150,39 +1173,43 @@ const VerPresupuesto = () => {
                               />
                             </td>
                           </tr>
-                          {Object.keys(listaOrganizada[id].elementos).map((e_id, i) => {
-                            let o = listaOrganizada[id].elementos[e_id][0];
+                          {Object.keys(listaOrganizada[p.pxp_id]?.elementos || {}).map(
+                            (e_id, i) => {
+                              let o = listaOrganizada[p.pxp_id].elementos[e_id][0];
 
-                            return (
-                              <tr key={i}>
-                                <td>╚</td>
-                                <td>Producto opcional</td>
-                                <td>{o.nombre}</td>
-                                <td>{formatearPrecio(o.precio ?? o.preciounitario)}</td>
-                                <td>1</td>
-                                <td>{formatearPrecio(o.precio ?? o.preciounitario)}</td>
-                                <td>{listaDePropiedades(listaOrganizada[id].elementos[e_id])}</td>
-                                <td className="col-editar">
-                                  <FaEdit
-                                    size={18}
-                                    color={iconColor}
-                                    onClick={() => {
-                                      editarObjetoDB(p);
-                                      openEditarOpcional(p, o);
-                                    }}
-                                  />
-                                </td>
-                                <td className="col-eliminar">
-                                  <FaTrashAlt
-                                    size={18}
-                                    color="#b91c1c"
-                                    onClick={async () => await handleEliminarOpcional(o)}
-                                  />
-                                </td>
-                                <td></td>
-                              </tr>
-                            );
-                          })}
+                              return (
+                                <tr key={i}>
+                                  <td>╚</td>
+                                  <td>Producto opcional</td>
+                                  <td>{o.nombre}</td>
+                                  <td>{formatearPrecio(o.precio ?? o.preciounitario)}</td>
+                                  <td>1</td>
+                                  <td>{formatearPrecio(o.precio ?? o.preciounitario)}</td>
+                                  <td>
+                                    {listaDePropiedades(listaOrganizada[p.pxp_id].elementos[e_id])}
+                                  </td>
+                                  <td className="col-editar">
+                                    <FaEdit
+                                      size={18}
+                                      color={iconColor}
+                                      onClick={() => {
+                                        editarObjetoDB(p);
+                                        openEditarOpcional(p, o);
+                                      }}
+                                    />
+                                  </td>
+                                  <td className="col-eliminar">
+                                    <FaTrashAlt
+                                      size={18}
+                                      color="#b91c1c"
+                                      onClick={async () => await handleEliminarOpcional(o)}
+                                    />
+                                  </td>
+                                  <td></td>
+                                </tr>
+                              );
+                            }
+                          )}
                         </Fragment>
                       );
                     })}

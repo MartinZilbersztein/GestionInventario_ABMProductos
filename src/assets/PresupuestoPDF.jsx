@@ -9,10 +9,19 @@ const PresupuestoPDF = ({ presupuesto, lista }) => {
 
       {/* Datos */}
       <h2>Presupuesto #{presupuesto.id}</h2>
+      <h2 style={{ fontSize: "18px" }}>Presupuesto #{presupuesto.id}</h2>
+
+      <p style={{ fontSize: "12px" }}>Cliente: {presupuesto.clientes?.nombre}</p>
       <p>Cliente: {presupuesto.clientes?.nombre}</p>
 
       {/* Tabla */}
-      <table style={{ width: "100%", borderCollapse: "collapse" }}>
+      <table
+        style={{
+          width: "100%",
+          borderCollapse: "collapse",
+          fontSize: "12px",
+        }}
+      >
         <thead>
           <tr>
             <th>Producto</th>

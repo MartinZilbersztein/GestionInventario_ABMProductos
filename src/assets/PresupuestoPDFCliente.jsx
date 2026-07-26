@@ -25,42 +25,35 @@ const PresupuestoPDFCliente = ({
 
   const agruparOpcionalesPorProducto = (items) => {
     return (items || []).reduce((acc, item) => {
-      const pxpId = item?.pxp_id;
+      const pxpId = item.pxp_id;
 
       if (!pxpId) return acc;
-
-      // ID REAL DEL OPCIONAL
-      const opcionalId = item.elemento_id ?? item.id_elemento ?? item.id;
-
-      if (!opcionalId) return acc;
 
       if (!acc[pxpId]) {
         acc[pxpId] = [];
       }
 
-      // Buscar opcional existente
+      const opcionalId = item.id;
+
       let opcionalExistente = acc[pxpId].find((o) => o.id === opcionalId);
 
-      // Crear opcional si no existe
       if (!opcionalExistente) {
         opcionalExistente = {
-          id: opcionalId,
-          elemento_nombre:
-            item.elemento_nombre || item.nombre || item.nombre_opcional || "Opcional",
-
-          preciounitario: item.preciounitario ?? item.precio ?? item.subtotal ?? 0,
-
-          subtotal: item.subtotal ?? item.precio ?? item.preciounitario ?? 0,
-
-          cantidad: item.cantidad ?? 1,
-
+          id: item.id,
+          nombre: item.nombre,
+          descripcion:
+            item.descripcion || item.elementos?.descripcion || item.elemento_descripcion || "",
+          preciounitario: item.preciounitario ?? 0,
+          subtotal: item.precio ?? 0,
+          cantidad: 1,
           atributos: [],
         };
 
         acc[pxpId].push(opcionalExistente);
       }
 
-      // Añadir atributo solamente si no existe
+      // NUEVO FORMATO: propiedades viene como array
+      // Añadir atributo del opcional
       if (item.prop_nombre && item.valor) {
         const yaExiste = opcionalExistente.atributos.some(
           (attr) => attr.nombre === item.prop_nombre && attr.valor === item.valor
@@ -78,7 +71,6 @@ const PresupuestoPDFCliente = ({
     }, {});
   };
   const opcionalesPorProducto = agruparOpcionalesPorProducto(opcionales);
-
   // Deduplicar opcionales para evitar duplicados de JOINs al calcular totales
   const opcionalesDedup = deduplicarOpcionales(opcionales);
 

@@ -22,22 +22,12 @@ const normalizarClaveTexto = (valor) => {
     .replace(/\s+/g, " ");
 };
 
-const obtenerValorBlindaje = (productoPrincipal, productosConPropiedades = []) => {
-  const blindaje = (productosConPropiedades || []).find((p) => {
-    const propNombre = normalizarTexto(
-      p?.prop_nombre || p?.nombre || p?.propiedad_nombre
-    ).toLowerCase();
-    const propId = p?.prop_id ?? p?.id_propiedad ?? p?.id;
+const obtenerValorBlindaje = (productoPrincipal) => {
+  const blindaje = productoPrincipal.propiedades?.find((p) =>
+    normalizarClaveTexto(p.nombre).includes("recubrimiento plomo")
+  );
 
-    return (
-      p?.pxp_id === productoPrincipal?.pxp_id &&
-      (propId === 4 ||
-        propNombre === "blindaje plomob iombo" ||
-        propNombre === "recubrimiento plomo blister")
-    );
-  });
-
-  return normalizarTexto(blindaje?.valor ?? blindaje?.valor_propiedad ?? blindaje?.val);
+  return normalizarTexto(blindaje?.valor);
 };
 
 export const construirDescripcionProducto = (
@@ -53,35 +43,24 @@ export const construirDescripcionProducto = (
   };
 
   const descripcionBase = normalizarTexto(productoPrincipal?.descripcion || "");
-  const valorBlindaje = obtenerValorBlindaje(productoPrincipal, productosConPropiedades);
-
+  const valorBlindaje = obtenerValorBlindaje(productoPrincipal);
   const descripcionConBlindaje = valorBlindaje
     ? descripcionBase.replace(/\(\.\.\.\)/g, valorBlindaje)
     : descripcionBase;
 
   agregarBloqueTexto(descripcionConBlindaje);
+  console.log("Producto:", productoPrincipal.nombre);
+  console.log(productosConPropiedades.filter((p) => p.pxp_id === productoPrincipal.pxp_id));
 
   // 2. Propiedades del producto (sin duplicados)
-  const propiedadesDelProducto = (productosConPropiedades || []).filter((p) => {
-    const propNombre = normalizarTexto(
-      p?.prop_nombre || p?.nombre || p?.propiedad_nombre
-    ).toLowerCase();
-    return (
-      p?.pxp_id === productoPrincipal?.pxp_id &&
-      propNombre &&
-      propNombre !== "blindaje plomob iombo" &&
-      propNombre !== "recubrimiento plomo blister"
-    );
-  });
+  const propiedadesDelProducto = productoPrincipal.propiedades || [];
 
   const propiedadesMap = new Map();
   propiedadesDelProducto.forEach((p) => {
-    const propNombre = normalizarTexto(p?.prop_nombre || p?.nombre || p?.propiedad_nombre);
-    const valor = normalizarTexto(p?.valor ?? p?.valor_propiedad ?? p?.val);
-    const propId = p?.prop_id ?? p?.id_propiedad ?? p?.id;
-    const clavePropiedad = propId
-      ? `id:${propId}`
-      : `name:${normalizarClaveTexto(propNombre)}|value:${normalizarClaveTexto(valor)}`;
+    const propNombre = normalizarTexto(p.nombre);
+    const valor = normalizarTexto(p.valor);
+
+    const clavePropiedad = `name:${normalizarClaveTexto(propNombre)}|value:${normalizarClaveTexto(valor)}`;
 
     if (!propNombre || !valor || propiedadesMap.has(clavePropiedad)) {
       return;
@@ -89,8 +68,9 @@ export const construirDescripcionProducto = (
 
     propiedadesMap.set(clavePropiedad, { nombre: propNombre, valor });
   });
+  const propiedadesOrdenadas = Array.from(propiedadesMap.values());
 
-  propiedadesMap.forEach(({ nombre, valor }) => {
+  propiedadesOrdenadas.forEach(({ nombre, valor }) => {
     agregarBloqueTexto(`${nombre}: ${valor}`);
   });
 
@@ -129,17 +109,23 @@ export const construirDescripcionProducto = (
         opcional?.valor ?? opcional?.valor_propiedad ?? opcional?.val
       );
 
-      if (nombreOpcional && atributosTexto.length > 0) {
-        return {
-          nombre: nombreOpcional,
-          atributos: atributosTexto,
-        };
-      }
+      const descripcionOpcional = normalizarTexto(
+        opcional?.descripcion ||
+          opcional?.elemento_descripcion ||
+          opcional?.descripcion_elemento ||
+          ""
+      );
 
-      if (nombreOpcional && valorSimple) {
+      if (nombreOpcional) {
         return {
           nombre: nombreOpcional,
-          atributos: [{ nombre: "valor", valor: valorSimple }],
+          descripcion: descripcionOpcional,
+          atributos:
+            atributosTexto.length > 0
+              ? atributosTexto
+              : valorSimple
+                ? [{ nombre: "valor", valor: valorSimple }]
+                : [],
         };
       }
 
@@ -148,17 +134,16 @@ export const construirDescripcionProducto = (
     .filter(Boolean);
 
   opcionalesNormalizados.forEach((opcional) => {
-    if (opcional.atributos.length === 1) {
-      bloques.push(`${opcional.nombre}: ${opcional.atributos[0].valor}`);
-      return;
+    bloques.push(`${opcional.nombre}:`);
+
+    if (opcional.descripcion) {
+      bloques.push(`  ${opcional.descripcion}`);
     }
 
-    bloques.push(`${opcional.nombre}:`);
     opcional.atributos.forEach((attr) => {
       bloques.push(`  • ${attr.nombre}: ${attr.valor}`);
     });
   });
-
   return bloques.length > 0 ? bloques.join("\n") : "—";
 };
 
@@ -196,7 +181,17 @@ export const agruparProductosPorId = (lista) => {
 
   lista.forEach((item) => {
     if (!productosMap.has(item.pxp_id)) {
-      productosMap.set(item.pxp_id, item);
+      productosMap.set(item.pxp_id, {
+        ...item,
+        propiedades: [],
+      });
+    }
+
+    if (item.prop_nombre && item.valor) {
+      productosMap.get(item.pxp_id).propiedades.push({
+        nombre: item.prop_nombre,
+        valor: item.valor,
+      });
     }
   });
 

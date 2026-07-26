@@ -108,11 +108,23 @@ export const DBProvider = ({ children }) => {
 
         if (error) throw error;
         if (rpcConfig?.type === "array_with_total_count") {
-          setLista(data ?? []);
+          const datosOrdenados = [...(data ?? [])].sort((a, b) => {
+            const nombreA = (a.nombre ?? "").toLowerCase();
+            const nombreB = (b.nombre ?? "").toLowerCase();
+
+            const aEsTrabajo = nombreA.includes("trabajo de obra");
+            const bEsTrabajo = nombreB.includes("trabajo de obra");
+
+            if (aEsTrabajo && !bEsTrabajo) return 1;
+            if (!aEsTrabajo && bEsTrabajo) return -1;
+
+            return 0;
+          });
+
+          setLista(datosOrdenados);
           setTotalCount(data?.[0]?.total_count ?? 0);
           return;
         }
-
         if (rpcConfig?.type === "plain_array") {
           setLista(data ?? []);
           setTotalCount(data?.length ?? 0);
@@ -890,27 +902,24 @@ export const DBProvider = ({ children }) => {
   };
 
   const traerOpcionalesDeProductoEnPedido = async (id_pedidoxproducto) => {
+    console.log("ENTRÉ A TRAER OPCIONALES", id_pedidoxproducto);
+
     try {
       const { data, error } = await supabase
         .from("pedidosxelementos")
         .select(
           `
-        id,
         id_elemento,
+        id_pedidoxproducto,
+
         elementos (
           id,
           nombre,
+          descripcion,
           precio,
-          esBooleano,
-          elementosxpropiedades (
-            id_propiedad,
-            propiedades (
-              id,
-              nombre,
-              valores_posibles
-            )
-          )
+          esBooleano
         ),
+
         pedidosxpropiedades (
           id_propiedad,
           id_elemento,
@@ -926,37 +935,48 @@ export const DBProvider = ({ children }) => {
 
       if (error) throw error;
 
-      const opcionales = data.map((item) => {
+      const opcionales = [];
+
+      data.forEach((item) => {
         const elemento = Array.isArray(item.elementos) ? item.elementos[0] : item.elementos;
 
-        const propiedades = elemento.elementosxpropiedades.map((ep) => {
-          const prop = ep.propiedades;
+        if (!elemento) return;
 
-          const match = item.pedidosxpropiedades.find(
-            (pp) => pp.id_propiedad === prop.id && pp.id_elemento === elemento.id
-          );
+        const propiedades = item.pedidosxpropiedades || [];
 
-          return {
-            id: prop.id,
-            nombre: prop.nombre,
-            valores_posibles: prop.valores_posibles || [],
-            valor: match?.valor || "",
-          };
+        if (propiedades.length === 0) {
+          opcionales.push({
+            id: elemento.id,
+            nombre: elemento.nombre,
+            descripcion: elemento.descripcion || "",
+            preciounitario: elemento.precio ?? 0,
+            precio: elemento.precio ?? 0,
+            pxp_id: item.id_pedidoxproducto,
+          });
+        }
+
+        propiedades.forEach((prop) => {
+          opcionales.push({
+            id: elemento.id,
+            nombre: elemento.nombre,
+            descripcion: elemento.descripcion || "",
+
+            prop_nombre: prop.propiedades?.nombre || "",
+            valor: prop.valor || "",
+
+            preciounitario: elemento.precio ?? 0,
+            precio: elemento.precio ?? 0,
+
+            pxp_id: item.id_pedidoxproducto,
+          });
         });
-
-        return {
-          id: elemento.id,
-          nombre: elemento.nombre,
-          esBooleano: elemento.esBooleano,
-          preciounitario: elemento.precio ?? 0,
-          precio: elemento.precio ?? 0,
-          propiedades,
-        };
       });
 
+      console.log("OPCIONALES QUE SALEN DE LA FUNCIÓN:", opcionales);
+
       return opcionales;
-    } catch (e) {
-      console.error("Error traerOpcionalesDeProductoEnPedido:", e);
+    } catch (error) {
+      console.error(error);
       return [];
     }
   };
